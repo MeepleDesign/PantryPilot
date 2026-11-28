@@ -1,13 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { Sparkles } from "lucide-react";
+import { Sparkles, Check, Minus, X } from "lucide-react";
 import {
   isMulticookerRecipe,
   machineHasCapacityLimit,
   maxServingsForMachine,
 } from "@/lib/cooking-machine";
 import { smartRound, maxServingsFromPantry } from "@/lib/recipe-scaling";
+import { ingredientKey } from "@/lib/ingredient-match";
 import type { RecipeIngredient } from "@/lib/types";
 
 const SERVING_OPTIONS = [1, 2, 3, 4, 5, 6, 8, 10, 12];
@@ -36,11 +37,36 @@ export function ScaledIngredients({
   const pantryMaxServings = maxServingsFromPantry(ingredients, pantryItems, baseServings);
   const servingOptions = [...new Set([...SERVING_OPTIONS, servings])].sort((a, b) => a - b);
 
+  const pantryQtyByKey = new Map<string, number>();
+  for (const p of pantryItems) {
+    const key = ingredientKey(p.ingredient_name, p.unit);
+    pantryQtyByKey.set(key, (pantryQtyByKey.get(key) ?? 0) + Number(p.quantity));
+  }
+
+  const ingredientStatuses: {
+    ing: RecipeIngredient;
+    status: "have" | "partial" | "missing" | null;
+  }[] = ingredients.map((ing) => {
+    if (ing.quantity == null) return { ing, status: null };
+    const needed = ing.quantity * multiplier;
+    const available = pantryQtyByKey.get(ingredientKey(ing.ingredient_name, ing.unit)) ?? 0;
+    const status: "have" | "partial" | "missing" =
+      available <= 0 ? "missing" : available >= needed ? "have" : "partial";
+    return { ing, status };
+  });
+  const haveCount = ingredientStatuses.filter((s) => s.status === "have").length;
+  const trackedCount = ingredientStatuses.filter((s) => s.status !== null).length;
+
   return (
     <div>
       <div className="mb-3 flex items-center justify-between">
         <h2 className="font-medium">
           Ingredients <span className="hidden font-normal text-muted print:inline">(for {servings} servings)</span>
+          {trackedCount > 0 && (
+            <span className="ml-2 font-normal text-muted print:hidden">
+              {haveCount}/{trackedCount} in your pantry
+            </span>
+          )}
         </h2>
         <div className="flex items-center gap-2 text-sm print:hidden">
           <span className="text-muted">Servings</span>
@@ -80,13 +106,16 @@ export function ScaledIngredients({
         </p>
       )}
       <ul className="divide-y divide-border rounded-xl border border-border bg-surface shadow-sm">
-        {ingredients.map((ing) => (
+        {ingredientStatuses.map(({ ing, status }) => (
           <li
             key={ing.id}
-            className="flex items-center justify-between px-4 py-2.5 text-sm"
+            className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm"
           >
-            <span>{ing.ingredient_name}</span>
-            <span className="font-medium tabular-nums">
+            <span className="flex min-w-0 items-center gap-2">
+              <PantryStatusIcon status={status} />
+              <span className="truncate">{ing.ingredient_name}</span>
+            </span>
+            <span className="shrink-0 font-medium tabular-nums">
               {ing.quantity != null
                 ? `${smartRound(ing.quantity * multiplier, ing.unit)} ${ing.unit ?? ""}`
                 : ing.unit ?? "-"}
@@ -96,4 +125,32 @@ export function ScaledIngredients({
       </ul>
     </div>
   );
+}
+
+function PantryStatusIcon({ status }: { status: "have" | "partial" | "missing" | null }) {
+  if (status === "have") {
+    return (
+      <Check
+        className="h-3.5 w-3.5 shrink-0 text-success"
+        aria-label="In your pantry"
+      />
+    );
+  }
+  if (status === "partial") {
+    return (
+      <Minus
+        className="h-3.5 w-3.5 shrink-0 text-warn"
+        aria-label="Partly in your pantry"
+      />
+    );
+  }
+  if (status === "missing") {
+    return (
+      <X
+        className="h-3.5 w-3.5 shrink-0 text-muted"
+        aria-label="Not in your pantry"
+      />
+    );
+  }
+  return <span className="w-3.5 shrink-0" aria-hidden />;
 }
