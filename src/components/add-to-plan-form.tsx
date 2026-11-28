@@ -10,7 +10,7 @@ import {
 } from "@/lib/cooking-machine";
 import type { MealSlot } from "@/lib/types";
 
-const SERVING_OPTIONS = [1, 2, 3, 4, 6, 8];
+const SERVING_OPTIONS = Array.from({ length: 15 }, (_, i) => i + 1);
 const DEFAULT_SERVINGS = 2;
 
 function todayIso() {
