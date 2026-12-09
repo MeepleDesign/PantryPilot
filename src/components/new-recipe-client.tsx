@@ -39,6 +39,7 @@ export function NewRecipeClient({
   unitSystem,
   cuisineOptions,
   dietOptions,
+  ingredientOptions,
   isPro,
   cookingMachine,
   pantryHints,
@@ -46,6 +47,7 @@ export function NewRecipeClient({
   unitSystem: UnitSystem;
   cuisineOptions: string[];
   dietOptions: string[];
+  ingredientOptions: string[];
   isPro: boolean;
   cookingMachine: string;
   pantryHints: string[];
@@ -82,6 +84,7 @@ export function NewRecipeClient({
         reviewFields={imported ? reviewFields : undefined}
         cuisineOptions={cuisineOptions}
         dietOptions={dietOptions}
+        ingredientOptions={ingredientOptions}
       />
     </>
   );

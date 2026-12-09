@@ -12,12 +12,14 @@ export function EditRecipeClient({
   unitSystem,
   cuisineOptions,
   dietOptions,
+  ingredientOptions,
 }: {
   recipeId: string;
   recipe: RecipeWithIngredients;
   unitSystem: UnitSystem;
   cuisineOptions: string[];
   dietOptions: string[];
+  ingredientOptions: string[];
 }) {
   return (
     <RecipeForm
@@ -26,6 +28,7 @@ export function EditRecipeClient({
       unitSystem={unitSystem}
       cuisineOptions={cuisineOptions}
       dietOptions={dietOptions}
+      ingredientOptions={ingredientOptions}
       onSubmit={(input: RecipeFormInput) => updateRecipe(recipeId, input)}
     />
   );

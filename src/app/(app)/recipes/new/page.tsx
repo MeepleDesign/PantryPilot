@@ -12,7 +12,7 @@ const MAX_PANTRY_HINTS = 15;
 export default async function NewRecipePage() {
   const { household, profile } = await getCurrentHousehold();
   const unitSystem: UnitSystem = profile.units === "imperial" ? "imperial" : "metric";
-  const { cuisineOptions, dietOptions } = await getLearnedRecipeOptions(household.id);
+  const { cuisineOptions, dietOptions, ingredientOptions } = await getLearnedRecipeOptions(household.id);
 
   const supabase = await createClient();
   const { data: pantryItems } = await supabase
@@ -37,6 +37,7 @@ export default async function NewRecipePage() {
         unitSystem={unitSystem}
         cuisineOptions={cuisineOptions}
         dietOptions={dietOptions}
+        ingredientOptions={ingredientOptions}
         isPro={isPro(household)}
         cookingMachine={household.cooking_machine}
         pantryHints={pantryHints}

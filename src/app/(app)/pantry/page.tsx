@@ -6,6 +6,7 @@ import { PantryItemList } from "@/components/pantry-item-list";
 import { PantryPhotoSection } from "@/components/pantry-photo-section";
 import { KeyIngredientsSection } from "@/components/key-ingredients-section";
 import { getKeyIngredientStatuses } from "@/lib/actions/key-ingredients";
+import { getLearnedRecipeOptions } from "@/lib/actions/recipe-options";
 import { normalizeIngredientName } from "@/lib/ingredient-name";
 import { expiryStatus } from "@/lib/expiry";
 import { formatShortDate } from "@/lib/format-date";
@@ -28,6 +29,8 @@ export default async function PantryPage() {
 
   const keyIngredients = await getKeyIngredientStatuses();
   const keyIngredientNames = [...new Set(keyIngredients.map((k) => normalizeIngredientName(k.ingredient_name)))];
+
+  const { ingredientOptions } = await getLearnedRecipeOptions(household.id);
 
   const pantryOptions = Array.from(new Map(pantryItems.map((i) => [i.ingredient_name, i.unit])).entries())
     .map(([name, unit]) => ({ name, unit }))
@@ -78,7 +81,7 @@ export default async function PantryPage() {
       <PantryPhotoSection unitSystem={unitSystem} />
 
       <div className="mt-2">
-        <PantryAddToggle unitSystem={unitSystem} />
+        <PantryAddToggle unitSystem={unitSystem} ingredientOptions={ingredientOptions} />
       </div>
 
       <KeyIngredientsSection
@@ -91,6 +94,7 @@ export default async function PantryPage() {
         items={pantryItems}
         unitSystem={unitSystem}
         keyIngredientNames={keyIngredientNames}
+        ingredientOptions={ingredientOptions}
       />
     </div>
   );

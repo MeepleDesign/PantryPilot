@@ -53,11 +53,13 @@ export function PantryItemList({
   items,
   unitSystem,
   keyIngredientNames,
+  ingredientOptions = [],
 }: {
   items: PantryItem[];
   unitSystem: UnitSystem;
   /** Normalized ingredient names tracked as key ingredients. */
   keyIngredientNames: string[];
+  ingredientOptions?: string[];
 }) {
   const [query, setQuery] = useState("");
   const { collapsed, toggle } = useCollapsedSections();
@@ -124,6 +126,7 @@ export function PantryItemList({
                     item={item}
                     unitSystem={unitSystem}
                     isKeyIngredient={keySet.has(normalizeIngredientName(item.ingredient_name))}
+                    ingredientOptions={ingredientOptions}
                   />
                 ))}
               </div>

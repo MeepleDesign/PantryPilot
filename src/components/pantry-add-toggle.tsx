@@ -6,7 +6,13 @@ import { PantryItemForm } from "@/components/pantry-item-form";
 import type { UnitSystem } from "@/lib/units";
 
 /** Keeps the add-item form out of the way until you actually need it, so the pantry list is the first thing you see. */
-export function PantryAddToggle({ unitSystem }: { unitSystem: UnitSystem }) {
+export function PantryAddToggle({
+  unitSystem,
+  ingredientOptions = [],
+}: {
+  unitSystem: UnitSystem;
+  ingredientOptions?: string[];
+}) {
   const [open, setOpen] = useState(false);
 
   if (!open) {
@@ -32,7 +38,11 @@ export function PantryAddToggle({ unitSystem }: { unitSystem: UnitSystem }) {
       >
         <X className="h-3.5 w-3.5" />
       </button>
-      <PantryItemForm unitSystem={unitSystem} onDone={() => setOpen(false)} />
+      <PantryItemForm
+        unitSystem={unitSystem}
+        ingredientOptions={ingredientOptions}
+        onDone={() => setOpen(false)}
+      />
     </div>
   );
 }

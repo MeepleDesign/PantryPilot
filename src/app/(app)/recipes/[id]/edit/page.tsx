@@ -20,7 +20,7 @@ export default async function EditRecipePage({ params }: PageProps<"/recipes/[id
 
   const { household, profile } = await getCurrentHousehold();
   const unitSystem: UnitSystem = profile.units === "imperial" ? "imperial" : "metric";
-  const { cuisineOptions, dietOptions } = await getLearnedRecipeOptions(household.id);
+  const { cuisineOptions, dietOptions, ingredientOptions } = await getLearnedRecipeOptions(household.id);
 
   return (
     <div className="mx-auto max-w-3xl">
@@ -34,6 +34,7 @@ export default async function EditRecipePage({ params }: PageProps<"/recipes/[id
         unitSystem={unitSystem}
         cuisineOptions={cuisineOptions}
         dietOptions={dietOptions}
+        ingredientOptions={ingredientOptions}
       />
     </div>
   );

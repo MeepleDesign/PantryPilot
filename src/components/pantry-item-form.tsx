@@ -7,6 +7,7 @@ import { addPantryItem, updatePantryItem, deletePantryItem } from "@/lib/actions
 import { toggleKeyIngredient } from "@/lib/actions/key-ingredients";
 import { Spinner } from "@/components/spinner";
 import { UnitSelect } from "@/components/unit-select";
+import { IngredientAutocomplete } from "@/components/ingredient-autocomplete";
 import { useToast } from "@/components/toast";
 import { expiryStatus } from "@/lib/expiry";
 import type { UnitSystem } from "@/lib/units";
@@ -17,11 +18,14 @@ const LOCATIONS: StorageLocation[] = ["cupboard", "fridge", "freezer", "other"];
 export function PantryItemForm({
   onDone,
   unitSystem,
+  ingredientOptions = [],
 }: {
   onDone?: () => void;
   unitSystem: UnitSystem;
+  ingredientOptions?: string[];
 }) {
   const [pending, startTransition] = useTransition();
+  const [name, setName] = useState("");
   const [unit, setUnit] = useState("");
   const [keyIngredient, setKeyIngredient] = useState(false);
   const showToast = useToast();
@@ -30,7 +34,6 @@ export function PantryItemForm({
     <form
       action={(formData) => {
         startTransition(async () => {
-          const name = String(formData.get("ingredient_name"));
           const quantity = Number(formData.get("quantity")) || 0;
           await addPantryItem({
             ingredient_name: name,
@@ -48,6 +51,7 @@ export function PantryItemForm({
               default_unit: unit || null,
             });
           }
+          setName("");
           setUnit("");
           setKeyIngredient(false);
           showToast(`${name} added to pantry`);
@@ -58,8 +62,11 @@ export function PantryItemForm({
     >
       <label className="col-span-2 block sm:col-span-2">
         <span className="mb-1 block text-xs font-medium text-muted">Ingredient</span>
-        <input
+        <IngredientAutocomplete
           name="ingredient_name"
+          value={name}
+          onChange={setName}
+          options={ingredientOptions}
           placeholder="e.g. Chickpeas"
           required
           className="w-full rounded-lg border border-border bg-background px-2 py-1.5 text-sm"
@@ -132,16 +139,19 @@ export function PantryItemRow({
   item,
   unitSystem,
   isKeyIngredient = false,
+  ingredientOptions = [],
 }: {
   item: PantryItem;
   unitSystem: UnitSystem;
   isKeyIngredient?: boolean;
+  ingredientOptions?: string[];
 }) {
   const [editing, setEditing] = useState(false);
   const [confirmingRemove, setConfirmingRemove] = useState(false);
   const [adjustingQty, setAdjustingQty] = useState(false);
   const [qtyDraft, setQtyDraft] = useState("");
   const [pending, startTransition] = useTransition();
+  const [name, setName] = useState(item.ingredient_name);
   const [unit, setUnit] = useState(item.unit ?? "");
   const [keyIngredient, setKeyIngredient] = useState(isKeyIngredient);
 
@@ -154,7 +164,6 @@ export function PantryItemRow({
       <form
         action={(formData) => {
           startTransition(async () => {
-            const name = String(formData.get("ingredient_name"));
             const quantity = Number(formData.get("quantity")) || 0;
             await updatePantryItem(item.id, {
               ingredient_name: name,
@@ -179,9 +188,11 @@ export function PantryItemRow({
       >
         <label className="col-span-2 block sm:col-span-2">
           <span className="mb-1 block text-xs font-medium text-muted">Ingredient</span>
-          <input
+          <IngredientAutocomplete
             name="ingredient_name"
-            defaultValue={item.ingredient_name}
+            value={name}
+            onChange={setName}
+            options={ingredientOptions}
             className="w-full rounded-lg border border-border bg-background px-2 py-1 text-sm"
           />
         </label>

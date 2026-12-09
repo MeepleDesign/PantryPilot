@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/client";
 import { Spinner } from "@/components/spinner";
 import { UnitSelect } from "@/components/unit-select";
 import { SelectWithOther } from "@/components/select-with-other";
+import { IngredientAutocomplete } from "@/components/ingredient-autocomplete";
 import { MultiSelectChips } from "@/components/multi-select-chips";
 import { CUISINES, PROTEIN_TAGS, RECIPE_DIETS } from "@/lib/taxonomies";
 import type { UnitSystem } from "@/lib/units";
@@ -29,6 +30,8 @@ type Props = {
   cuisineOptions?: string[];
   /** Diet tags already used elsewhere in this household's recipes, merged into the curated list. */
   dietOptions?: string[];
+  /** Ingredient names already used in this household's pantry/recipes, suggested while typing. */
+  ingredientOptions?: string[];
 };
 
 const SUGGESTED_TAGS = ["Freezer-friendly", "OmniCook", "Thermomix", "Manual cook", "Air fryer"];
@@ -57,6 +60,7 @@ export function RecipeForm({
   reviewFields,
   cuisineOptions,
   dietOptions,
+  ingredientOptions = [],
 }: Props) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -462,11 +466,13 @@ export function RecipeForm({
         <div className="space-y-2">
           {ingredients.map((ing, i) => (
             <div key={i} className="flex flex-wrap items-center gap-2">
-              <input
+              <IngredientAutocomplete
                 placeholder="Ingredient"
                 value={ing.ingredient_name}
-                onChange={(e) => updateIngredient(i, { ingredient_name: e.target.value })}
-                className="min-w-[160px] flex-1 rounded-lg border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-brand"
+                onChange={(name) => updateIngredient(i, { ingredient_name: name })}
+                options={ingredientOptions}
+                wrapperClassName="min-w-[160px] flex-1"
+                className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-brand"
               />
               <input
                 placeholder="Qty"
