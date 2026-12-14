@@ -10,6 +10,7 @@ import {
   Archive,
   ShoppingCart,
   Snowflake,
+  HeartPulse,
   ShieldCheck,
   Settings,
   User,
@@ -23,6 +24,7 @@ const ITEMS = [
   { href: "/pantry", label: "Pantry", icon: Archive },
   { href: "/shopping-list", label: "Shopping", icon: ShoppingCart },
   { href: "/batches", label: "Batches", icon: Snowflake },
+  { href: "/health", label: "Health", icon: HeartPulse },
 ];
 
 export function Nav({

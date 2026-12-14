@@ -168,6 +168,7 @@ export type Household = {
   plan_interval: "month" | "year" | null;
   plan_status: "none" | "active" | "past_due" | "canceled";
   pro_override: boolean;
+  household_size: number;
 };
 
 export type RecipeRating = {

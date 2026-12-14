@@ -35,6 +35,7 @@ export function HouseholdSettingsForm({ household }: { household: Household }) {
             region,
             cooking_machine: cookingMachine,
             default_supermarket: defaultSupermarket,
+            household_size: Number(formData.get("household_size")) || 1,
           });
           setSaved(true);
           showToast("Household settings saved");
@@ -43,6 +44,22 @@ export function HouseholdSettingsForm({ household }: { household: Household }) {
       className="space-y-4"
     >
       <Field label="Household name" name="name" defaultValue={household.name} />
+      <label className="block">
+        <span className="mb-1.5 block text-sm font-medium">Number of people</span>
+        <input
+          name="household_size"
+          type="number"
+          min={1}
+          max={20}
+          step={1}
+          defaultValue={household.household_size}
+          className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-brand"
+        />
+        <p className="mt-1.5 text-xs text-muted">
+          Used to split weekly nutrition from cooked meals into a per-person figure on the Health
+          page.
+        </p>
+      </label>
       <label className="block">
         <span className="mb-1.5 block text-sm font-medium">Country</span>
         <select

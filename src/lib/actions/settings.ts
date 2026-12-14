@@ -9,6 +9,7 @@ export async function updateHouseholdSettings(input: {
   region: string;
   cooking_machine: string;
   default_supermarket: string;
+  household_size: number;
 }) {
   const supabase = await createClient();
   const { household } = await getCurrentHousehold();
@@ -20,6 +21,7 @@ export async function updateHouseholdSettings(input: {
       region: input.region,
       cooking_machine: input.cooking_machine,
       default_supermarket: input.default_supermarket,
+      household_size: input.household_size,
     })
     .eq("id", household.id);
   if (error) throw new Error(error.message);
@@ -30,6 +32,7 @@ export async function updateHouseholdSettings(input: {
   revalidatePath("/recipes");
   revalidatePath("/shopping-list");
   revalidatePath("/shopping-list/spending");
+  revalidatePath("/health");
 }
 
 export async function updateProfileSettings(input: {
