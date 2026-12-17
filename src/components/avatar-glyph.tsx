@@ -153,9 +153,9 @@ function Body({ shape, base, light, dark }: { shape: AvatarShape; base: string; 
         <g>
           <rect x="38" y="52" width="24" height="38" rx="10" fill="#f0dcc4" />
           <path d="M10 54 C10 20 90 20 90 54 Z" fill={base} />
-          <ellipse cx="32" cy="36" rx="5" ry="3.6" fill={light} opacity="0.85" />
-          <ellipse cx="54" cy="28" rx="4.4" ry="3.2" fill={light} opacity="0.85" />
-          <ellipse cx="70" cy="40" rx="4.6" ry="3.4" fill={light} opacity="0.85" />
+          <ellipse cx="30" cy="38" rx="5.6" ry="4.2" fill="white" />
+          <ellipse cx="54" cy="27" rx="5" ry="3.8" fill="white" />
+          <ellipse cx="72" cy="42" rx="5.2" ry="4" fill="white" />
         </g>
       );
     case "round":
