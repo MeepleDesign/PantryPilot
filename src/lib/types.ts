@@ -142,6 +142,7 @@ export type Profile = {
   is_admin: boolean;
   avatar_url: string | null;
   avatar_emoji: string | null;
+  avatar_bg: string | null;
 };
 
 export type CommunityRecipeReport = {

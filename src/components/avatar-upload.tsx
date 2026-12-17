@@ -6,9 +6,10 @@ import { Camera, X, Smile } from "lucide-react";
 import { Spinner } from "@/components/spinner";
 import { useToast } from "@/components/toast";
 import { createClient } from "@/lib/supabase/client";
-import { updateAvatarPhoto, updateAvatarEmoji } from "@/lib/actions/settings";
+import { updateAvatarPhoto, updateAvatarEmoji, updateAvatarBackground } from "@/lib/actions/settings";
 import { AVATAR_EMOJIS } from "@/lib/avatar-emojis";
 import { AVATAR_CHARACTERS } from "@/lib/avatar-characters";
+import { AVATAR_BACKGROUNDS, getAvatarBackgroundCss } from "@/lib/avatar-backgrounds";
 import { AvatarGlyph } from "@/components/avatar-glyph";
 
 const MAX_SIZE_MB = 5;
@@ -17,15 +18,18 @@ export function AvatarUpload({
   userId,
   avatarUrl,
   avatarEmoji,
+  avatarBg,
   initials,
 }: {
   userId: string;
   avatarUrl: string | null;
   avatarEmoji: string | null;
+  avatarBg: string | null;
   initials: string;
 }) {
   const [url, setUrl] = useState(avatarUrl);
   const [emoji, setEmoji] = useState(avatarEmoji);
+  const [bg, setBg] = useState(avatarBg);
   const [pending, setPending] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -91,6 +95,19 @@ export function AvatarUpload({
     }
   }
 
+  async function handlePickBg(id: string) {
+    setPending(true);
+    try {
+      await updateAvatarBackground(id);
+      setBg(id);
+      showToast("Profile background updated");
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : "Couldn't set that background.");
+    } finally {
+      setPending(false);
+    }
+  }
+
   async function handleRemove() {
     setPending(true);
     try {
@@ -107,7 +124,10 @@ export function AvatarUpload({
 
   return (
     <div ref={containerRef} className="relative">
-      <div className="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand text-lg font-semibold text-brand-foreground shadow-sm ring-4 ring-brand/15">
+      <div
+        className="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand text-lg font-semibold text-brand-foreground shadow-sm ring-4 ring-brand/15"
+        style={{ background: emoji ? getAvatarBackgroundCss(bg) : undefined }}
+      >
         {url ? (
           <Image src={url} alt="" fill className="object-cover" unoptimized />
         ) : emoji ? (
@@ -175,6 +195,23 @@ export function AvatarUpload({
               >
                 <AvatarGlyph value={c.id} className="h-7 w-7" />
               </button>
+            ))}
+          </div>
+          <p className="mb-2 text-xs font-medium text-muted">Background</p>
+          <div className="mb-3 grid grid-cols-8 gap-1.5">
+            {AVATAR_BACKGROUNDS.map((b) => (
+              <button
+                key={b.id}
+                type="button"
+                disabled={pending}
+                onClick={() => handlePickBg(b.id)}
+                title={b.label}
+                aria-label={b.label}
+                className={`h-6 w-6 rounded-full ring-offset-2 ring-offset-surface disabled:cursor-wait ${
+                  (bg ?? "cream") === b.id ? "ring-2 ring-brand" : "ring-1 ring-border"
+                }`}
+                style={{ background: b.css }}
+              />
             ))}
           </div>
           <p className="mb-2 text-xs font-medium text-muted">Emoji</p>

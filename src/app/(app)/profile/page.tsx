@@ -18,6 +18,7 @@ export default async function ProfilePage() {
           userId={profile.user_id}
           avatarUrl={profile.avatar_url}
           avatarEmoji={profile.avatar_emoji}
+          avatarBg={profile.avatar_bg}
           initials={initials}
         />
         <div className="min-w-0">

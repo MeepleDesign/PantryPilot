@@ -31,6 +31,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             householdName={household.name}
             avatarUrl={profile.avatar_url}
             avatarEmoji={profile.avatar_emoji}
+            avatarBg={profile.avatar_bg}
           />
         </div>
         <div className="mx-auto max-w-5xl px-4 py-6 md:px-8 md:py-8">

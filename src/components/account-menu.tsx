@@ -6,6 +6,7 @@ import Image from "next/image";
 import { User, Settings, CreditCard, LogOut } from "lucide-react";
 import { signOut } from "@/app/login/actions";
 import { AvatarGlyph } from "@/components/avatar-glyph";
+import { getAvatarBackgroundCss } from "@/lib/avatar-backgrounds";
 
 function initialsOf(name: string) {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -19,11 +20,13 @@ export function AccountMenu({
   householdName,
   avatarUrl,
   avatarEmoji,
+  avatarBg,
 }: {
   displayName: string;
   householdName: string;
   avatarUrl?: string | null;
   avatarEmoji?: string | null;
+  avatarBg?: string | null;
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -43,6 +46,7 @@ export function AccountMenu({
         onClick={() => setOpen((o) => !o)}
         className="relative flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-brand text-sm font-semibold text-brand-foreground shadow-sm transition-opacity hover:opacity-90"
         aria-label="Account menu"
+        style={{ background: avatarEmoji ? getAvatarBackgroundCss(avatarBg) : undefined }}
       >
         {avatarUrl ? (
           <Image src={avatarUrl} alt="" fill className="object-cover" unoptimized />
