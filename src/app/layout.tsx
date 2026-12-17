@@ -17,18 +17,18 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  title: "PantryPilot",
+  title: "PantryNavigator",
   description: "Plan meals, track your pantry, and shop smarter.",
-  applicationName: "PantryPilot",
+  applicationName: "PantryNavigator",
   openGraph: {
-    title: "PantryPilot",
+    title: "PantryNavigator",
     description: "Plan meals, track your pantry, and shop smarter.",
-    siteName: "PantryPilot",
+    siteName: "PantryNavigator",
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
-    title: "PantryPilot",
+    title: "PantryNavigator",
     description: "Plan meals, track your pantry, and shop smarter.",
   },
 };

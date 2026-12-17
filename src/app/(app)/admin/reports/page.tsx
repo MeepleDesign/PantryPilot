@@ -22,7 +22,7 @@ export default async function AdminReportsPage() {
         <EmptyState
           icon={Lock}
           title="You don't have access to this page"
-          body="Admin tools are only available to PantryPilot administrators."
+          body="Admin tools are only available to PantryNavigator administrators."
           action={
             <Link
               href="/dashboard"

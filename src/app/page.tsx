@@ -21,19 +21,19 @@ const STEPS: { title: string; body: string; image: string; alt: string }[] = [
     title: "Collect your recipes",
     body: "Type them in, paste a link, or snap a cookbook page.",
     image: "/screenshots/recipes.png",
-    alt: "PantryPilot recipe library with filters and saved recipes",
+    alt: "PantryNavigator recipe library with filters and saved recipes",
   },
   {
     title: "Plan the week",
     body: "Build a week of meals in a minute. Swap any day you don't fancy.",
     image: "/screenshots/planner.png",
-    alt: "PantryPilot meal planner showing a week of meals",
+    alt: "PantryNavigator meal planner showing a week of meals",
   },
   {
     title: "Shop only for what's missing",
     body: "Your list writes itself — minus what's already in the cupboard.",
     image: "/screenshots/shopping-list.png",
-    alt: "PantryPilot shopping list built from the meal plan",
+    alt: "PantryNavigator shopping list built from the meal plan",
   },
 ];
 
@@ -90,25 +90,25 @@ const SHOWCASE: {
     title: "Plan your week, then let it cook",
     body: "Generate a full week from your preferences, preview every meal before it's saved, and swap out anything that doesn't appeal — one day at a time.",
     image: "/screenshots/planner.png",
-    alt: "PantryPilot meal planner showing a week of planned dinners and lunches",
+    alt: "PantryNavigator meal planner showing a week of planned dinners and lunches",
   },
   {
     title: "Know what's in your kitchen",
     body: "Track every shelf, get warned before things expire, and turn your plan into a shopping list that already accounts for what you've got.",
     image: "/screenshots/pantry.png",
-    alt: "PantryPilot pantry view grouped by cupboard, fridge and freezer",
+    alt: "PantryNavigator pantry view grouped by cupboard, fridge and freezer",
   },
   {
     title: "Build your recipe library",
     body: "Save your own recipes, pull one in from any website, or photograph a cookbook page — then filter by cuisine, diet or what you can make right now.",
     image: "/screenshots/recipes.png",
-    alt: "PantryPilot recipes page with filters and a grid of saved recipes",
+    alt: "PantryNavigator recipes page with filters and a grid of saved recipes",
   },
   {
     title: "Batch cook without losing track",
     body: "Log portions as you freeze or fridge them, and watch the count come down as your household works through them.",
     image: "/screenshots/batches.png",
-    alt: "PantryPilot batch-cooked meals view with portions remaining",
+    alt: "PantryNavigator batch-cooked meals view with portions remaining",
   },
 ];
 
@@ -123,7 +123,7 @@ export default function LandingPage() {
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand text-brand-foreground shadow-sm">
             <ChefHat className="h-5 w-5" />
           </span>
-          <span className="font-semibold tracking-tight">PantryPilot</span>
+          <span className="font-semibold tracking-tight">PantryNavigator</span>
         </div>
         <nav className="flex items-center gap-1 text-sm sm:gap-2">
           <a href="#how-it-works" className="hidden rounded-lg px-3 py-2 text-muted hover:text-foreground md:block">
@@ -195,7 +195,7 @@ export default function LandingPage() {
           </p>
           <BrowserFrame
             src="/screenshots/dashboard.png"
-            alt="PantryPilot dashboard showing today's meals, use-soon pantry items, shopping list and batch-cooked meals"
+            alt="PantryNavigator dashboard showing today's meals, use-soon pantry items, shopping list and batch-cooked meals"
             priority
           />
         </div>
@@ -243,7 +243,7 @@ export default function LandingPage() {
       {/* Benefits */}
       <section className="mx-auto max-w-5xl px-4 py-20 md:px-8 md:py-28">
         <h2 className="mb-12 text-center text-3xl font-bold tracking-tight md:text-4xl">
-          Why households use PantryPilot
+          Why households use PantryNavigator
         </h2>
         <div className="grid gap-x-12 gap-y-10 sm:grid-cols-2">
           {BENEFITS.map((b) => (
@@ -361,9 +361,9 @@ export default function LandingPage() {
           <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-brand text-brand-foreground">
             <ChefHat className="h-3.5 w-3.5" />
           </span>
-          <span className="font-medium text-foreground">PantryPilot</span>
+          <span className="font-medium text-foreground">PantryNavigator</span>
         </div>
-        <span>© {new Date().getFullYear()} PantryPilot</span>
+        <span>© {new Date().getFullYear()} PantryNavigator</span>
       </footer>
     </div>
   );

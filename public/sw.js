@@ -1,5 +1,5 @@
 self.addEventListener("push", (event) => {
-  let data = { title: "PantryPilot", body: "You have a new update." };
+  let data = { title: "PantryNavigator", body: "You have a new update." };
   try {
     if (event.data) data = event.data.json();
   } catch {

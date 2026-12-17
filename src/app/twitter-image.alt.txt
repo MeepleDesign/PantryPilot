@@ -1,1 +1,1 @@
-PantryPilot: meal planning, pantry tracking and shopping lists for your household
+PantryNavigator: meal planning, pantry tracking and shopping lists for your household

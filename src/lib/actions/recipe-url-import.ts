@@ -4,7 +4,7 @@ import type { RecipeCourse } from "@/lib/types";
 
 const FETCH_TIMEOUT_MS = 10_000;
 const MAX_RESPONSE_BYTES = 5_000_000;
-const USER_AGENT = "PantryPilotBot/1.0 (+https://pantrypilot-five.vercel.app; recipe import)";
+const USER_AGENT = "PantryNavigatorBot/1.0 (+https://pantrynavigator.com; recipe import)";
 
 function isPrivateIp(ip: string): boolean {
   if (ip.includes(":")) {

@@ -23,7 +23,7 @@ export default async function LoginPage({
             <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-brand text-brand-foreground shadow-sm">
               <ChefHat className="h-5 w-5" />
             </span>
-            PantryPilot
+            PantryNavigator
           </h1>
           <p className="mt-1 text-sm text-muted">
             Meal planning, pantry tracking and shopping lists for your household.

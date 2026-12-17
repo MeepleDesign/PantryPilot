@@ -50,7 +50,7 @@ export function Nav({
             <ChefHat className="h-5 w-5" />
           </span>
           <div className="min-w-0">
-            <p className="text-sm font-semibold leading-tight">PantryPilot</p>
+            <p className="text-sm font-semibold leading-tight">PantryNavigator</p>
             <p className="truncate text-xs text-muted leading-tight">{householdName}</p>
           </div>
         </div>
@@ -133,7 +133,7 @@ export function TopBarTitle({ householdName }: { householdName: string }) {
     <div className="flex min-w-0 items-center gap-2.5">
       <Link
         href="/dashboard"
-        aria-label="PantryPilot home"
+        aria-label="PantryNavigator home"
         className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand text-brand-foreground shadow-sm md:hidden"
       >
         <ChefHat className="h-4 w-4" />

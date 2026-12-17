@@ -47,7 +47,7 @@ export function WelcomeCard({
     <section className="animate-fade-in-up mb-6 overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
       <div className="flex items-center gap-4 border-b border-border px-5 py-4">
         <div className="min-w-0 flex-1">
-          <h2 className="text-lg font-semibold tracking-tight">Welcome to PantryPilot</h2>
+          <h2 className="text-lg font-semibold tracking-tight">Welcome to PantryNavigator</h2>
           <p className="text-sm text-muted">
             Three quick steps to get your household going ({doneCount} of {steps.length} done).
           </p>
