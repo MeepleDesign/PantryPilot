@@ -10,12 +10,12 @@ export async function shareRecipe(recipeId: string) {
 
   const { data: recipe, error: fetchError } = await supabase
     .from("recipes")
-    .select("id, community_origin_id, image_url")
+    .select("id, community_origin_id, image_url, image_is_stock")
     .eq("id", recipeId)
     .single();
   if (fetchError || !recipe) throw new Error(fetchError?.message ?? "Recipe not found");
-  if (!recipe.image_url) {
-    throw new Error("Add a photo to this recipe before sharing it to the community.");
+  if (!recipe.image_url || recipe.image_is_stock) {
+    throw new Error("Add a real photo of this dish before sharing it to the community.");
   }
 
   const { error } = await supabase

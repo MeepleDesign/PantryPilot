@@ -5,6 +5,7 @@ import { getCurrentHousehold } from "@/lib/current-household";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { RecipeCourse } from "@/lib/types";
+import { getStockRecipePhoto } from "@/lib/stock-recipe-photos";
 
 export type RecipeIngredientInput = {
   ingredient_name: string;
@@ -43,6 +44,9 @@ export async function createRecipe(input: RecipeFormInput) {
   const { data: auth } = await supabase.auth.getUser();
   const { household } = await getCurrentHousehold();
 
+  const imageIsStock = !input.image_url;
+  const imageUrl = input.image_url ?? getStockRecipePhoto(input);
+
   const { data: recipe, error } = await supabase
     .from("recipes")
     .insert({
@@ -65,7 +69,8 @@ export async function createRecipe(input: RecipeFormInput) {
       fat_g: input.fat_g,
       fibre_g: input.fibre_g,
       tags: input.tags,
-      image_url: input.image_url,
+      image_url: imageUrl,
+      image_is_stock: imageIsStock,
       source: input.source ?? "manual",
       created_by: auth.user?.id,
     })
@@ -97,6 +102,20 @@ export async function createRecipe(input: RecipeFormInput) {
 export async function updateRecipe(recipeId: string, input: RecipeFormInput) {
   const supabase = await createClient();
 
+  const { data: existing, error: fetchError } = await supabase
+    .from("recipes")
+    .select("image_url, image_is_stock")
+    .eq("id", recipeId)
+    .single();
+  if (fetchError || !existing) throw new Error(fetchError?.message ?? "Recipe not found");
+
+  // A photo the user picked (new or unchanged) stays real; clearing it back to
+  // nothing falls back to a stock photo, same as a brand new recipe.
+  const imageIsStock = input.image_url
+    ? input.image_url === existing.image_url && existing.image_is_stock
+    : true;
+  const imageUrl = input.image_url ?? getStockRecipePhoto(input);
+
   const { error } = await supabase
     .from("recipes")
     .update({
@@ -118,7 +137,8 @@ export async function updateRecipe(recipeId: string, input: RecipeFormInput) {
       fat_g: input.fat_g,
       fibre_g: input.fibre_g,
       tags: input.tags,
-      image_url: input.image_url,
+      image_url: imageUrl,
+      image_is_stock: imageIsStock,
       updated_at: new Date().toISOString(),
     })
     .eq("id", recipeId);
