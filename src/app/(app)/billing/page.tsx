@@ -91,7 +91,10 @@ export default async function BillingPage({
 
       {!pro && (
         <div className="mb-8 rounded-xl border border-dashed border-border bg-background p-5 text-center">
-          <p className="mb-3 text-sm text-muted">Upgrade to Pro to unlock AI import and scanning.</p>
+          <p className="mb-3 text-sm text-muted">
+            Try Pro free for 7 days — unlock AI recipe import, pantry scanning and receipt
+            scanning. No charge until the trial ends.
+          </p>
           <UpgradeButtons />
         </div>
       )}

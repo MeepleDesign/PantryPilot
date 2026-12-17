@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { getCurrentHousehold } from "@/lib/current-household";
 import { createClient } from "@/lib/supabase/server";
+import { isPro } from "@/lib/plan";
 import { expiryStatus } from "@/lib/expiry";
 import { formatMoney } from "@/lib/currency";
 import { format } from "date-fns";
@@ -19,6 +20,7 @@ import { formatShortDate } from "@/lib/format-date";
 import { EmptyState } from "@/components/empty-state";
 import { KitchenIllustration } from "@/components/illustrations";
 import { WelcomeCard } from "@/components/welcome-card";
+import { ProNudgeBanner } from "@/components/pro-nudge-banner";
 import { getKeyIngredientStatuses } from "@/lib/actions/key-ingredients";
 import { todayIsoForRegion } from "@/lib/local-date";
 import type { MealBatch, MealPlanEntry, PantryItem } from "@/lib/types";
@@ -193,6 +195,8 @@ export default async function DashboardPage() {
       {showWelcome && (
         <WelcomeCard pantryDone={allPantryItems.length > 0} planDone={hasPlannedMeals} />
       )}
+
+      {!isPro(household) && <ProNudgeBanner householdId={household.id} />}
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <Card title="Today's meals" href="/planner" icon={Utensils}>

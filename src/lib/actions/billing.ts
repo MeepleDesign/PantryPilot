@@ -16,6 +16,7 @@ export async function createCheckoutSession(interval: "month" | "year"): Promise
   const stripe = getStripe();
 
   let customerId = household.stripe_customer_id;
+  let everSubscribed = false;
   if (!customerId) {
     const customer = await stripe.customers.create({
       email: auth.user?.email,
@@ -27,6 +28,9 @@ export async function createCheckoutSession(interval: "month" | "year"): Promise
       .update({ stripe_customer_id: customerId })
       .eq("id", household.id);
     if (error) throw new Error(error.message);
+  } else {
+    const existing = await stripe.subscriptions.list({ customer: customerId, limit: 1, status: "all" });
+    everSubscribed = existing.data.length > 0;
   }
 
   const session = await stripe.checkout.sessions.create({
@@ -36,7 +40,10 @@ export async function createCheckoutSession(interval: "month" | "year"): Promise
     success_url: `${siteUrl}/billing?success=1`,
     cancel_url: `${siteUrl}/billing`,
     client_reference_id: household.id,
-    subscription_data: { metadata: { household_id: household.id } },
+    subscription_data: {
+      metadata: { household_id: household.id },
+      ...(everSubscribed ? {} : { trial_period_days: 7 }),
+    },
   });
 
   if (!session.url) throw new Error("Stripe didn't return a checkout URL.");

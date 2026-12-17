@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronDown, ChevronRight, Receipt, Sparkles } from "lucide-react";
+import { ChevronDown, ChevronRight, Lock, Receipt, Sparkles } from "lucide-react";
 import { PantryPhotoImport } from "@/components/pantry-photo-import";
 import { PantryImportReview } from "@/components/pantry-import-review";
 import type { ExtractedPantryScan } from "@/lib/actions/pantry-import";
@@ -14,7 +14,13 @@ const TILE =
 const ICON =
   "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-brand/20 bg-surface text-brand shadow-sm";
 
-export function PantryPhotoSection({ unitSystem }: { unitSystem: UnitSystem }) {
+export function PantryPhotoSection({
+  unitSystem,
+  isPro,
+}: {
+  unitSystem: UnitSystem;
+  isPro: boolean;
+}) {
   const [scan, setScan] = useState<ExtractedPantryScan | null>(null);
   const [photoOpen, setPhotoOpen] = useState(false);
   const router = useRouter();
@@ -37,7 +43,15 @@ export function PantryPhotoSection({ unitSystem }: { unitSystem: UnitSystem }) {
             <Sparkles className="h-[18px] w-[18px]" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-sm font-medium">Scan a shelf or fridge</span>
+            <span className="flex items-center gap-1.5 text-sm font-medium">
+              Scan a shelf or fridge
+              {!isPro && (
+                <span className="flex items-center gap-1 rounded-full bg-brand/15 px-1.5 py-0.5 text-[10px] font-semibold">
+                  <Lock className="h-2.5 w-2.5" />
+                  Pro
+                </span>
+              )}
+            </span>
             <span className="block truncate text-xs text-muted">
               Photograph what you have and review before adding
             </span>
@@ -51,7 +65,15 @@ export function PantryPhotoSection({ unitSystem }: { unitSystem: UnitSystem }) {
             <Receipt className="h-[18px] w-[18px]" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-sm font-medium">Just did a shop?</span>
+            <span className="flex items-center gap-1.5 text-sm font-medium">
+              Just did a shop?
+              {!isPro && (
+                <span className="flex items-center gap-1 rounded-full bg-brand/15 px-1.5 py-0.5 text-[10px] font-semibold">
+                  <Lock className="h-2.5 w-2.5" />
+                  Pro
+                </span>
+              )}
+            </span>
             <span className="block truncate text-xs text-muted">
               Scan the receipt to add it to your pantry
             </span>
@@ -60,7 +82,22 @@ export function PantryPhotoSection({ unitSystem }: { unitSystem: UnitSystem }) {
         </Link>
         {(photoOpen || scan) && (
           <div className="animate-fade-in-up order-2 sm:order-3 sm:col-span-2 [&>div]:mb-0">
-            <PantryPhotoImport onScanned={setScan} />
+            {isPro ? (
+              <PantryPhotoImport onScanned={setScan} />
+            ) : (
+              <div className="mb-6 rounded-xl border border-dashed border-border bg-background p-4 text-center text-sm">
+                <p className="mb-3 text-muted">
+                  AI pantry scanning is a Pro feature — snap a photo of a shelf or fridge and
+                  we&apos;ll list what&apos;s there for you to review.
+                </p>
+                <Link
+                  href="/billing"
+                  className="inline-flex rounded-lg bg-brand px-4 py-2 text-sm font-medium text-brand-foreground hover:bg-brand-dark"
+                >
+                  Upgrade to Pro
+                </Link>
+              </div>
+            )}
           </div>
         )}
       </div>

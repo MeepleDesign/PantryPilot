@@ -1,6 +1,7 @@
 import { AlertTriangle } from "lucide-react";
 import { getCurrentHousehold } from "@/lib/current-household";
 import { createClient } from "@/lib/supabase/server";
+import { isPro } from "@/lib/plan";
 import { PantryAddToggle } from "@/components/pantry-add-toggle";
 import { PantryItemList } from "@/components/pantry-item-list";
 import { PantryPhotoSection } from "@/components/pantry-photo-section";
@@ -78,7 +79,7 @@ export default async function PantryPage() {
         </div>
       )}
 
-      <PantryPhotoSection unitSystem={unitSystem} />
+      <PantryPhotoSection unitSystem={unitSystem} isPro={isPro(household)} />
 
       <div className="mt-2">
         <PantryAddToggle unitSystem={unitSystem} ingredientOptions={ingredientOptions} />

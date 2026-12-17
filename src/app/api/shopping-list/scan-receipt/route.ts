@@ -1,4 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
+import { getCurrentHousehold } from "@/lib/current-household";
+import { isPro } from "@/lib/plan";
 import { extractReceiptItemsFromPhotos, type PhotoInput } from "@/lib/actions/receipt-import";
 
 export const maxDuration = 60;
@@ -18,6 +20,14 @@ export async function POST(request: Request) {
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) {
     return jsonResponse({ error: "Not signed in" }, 401);
+  }
+
+  const { household } = await getCurrentHousehold();
+  if (!isPro(household)) {
+    return jsonResponse(
+      { error: "AI receipt scanning is a Pro feature — upgrade on the Billing page to use it." },
+      403,
+    );
   }
 
   const body = await request.json().catch(() => null);

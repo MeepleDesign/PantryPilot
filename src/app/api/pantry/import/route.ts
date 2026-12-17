@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { getCurrentHousehold } from "@/lib/current-household";
+import { isPro } from "@/lib/plan";
 import { extractPantryItemsFromPhotos, type PhotoInput } from "@/lib/actions/pantry-import";
 
 export const maxDuration = 60;
@@ -12,6 +14,14 @@ export async function POST(request: Request) {
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) {
     return NextResponse.json({ error: "Not signed in" }, { status: 401 });
+  }
+
+  const { household } = await getCurrentHousehold();
+  if (!isPro(household)) {
+    return NextResponse.json(
+      { error: "AI pantry scanning is a Pro feature — upgrade on the Billing page to use it." },
+      { status: 403 },
+    );
   }
 
   const body = await request.json().catch(() => null);

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Receipt } from "lucide-react";
 import { getCurrentHousehold } from "@/lib/current-household";
 import { createClient } from "@/lib/supabase/server";
+import { isPro } from "@/lib/plan";
 import { ReceiptScanSection } from "@/components/receipt-scan-section";
 import { ReceiptHistory } from "@/components/receipt-history";
 import { formatMoney } from "@/lib/currency";
@@ -82,7 +83,7 @@ export default async function SpendingPage() {
         </div>
       </div>
 
-      <ReceiptScanSection unitSystem={unitSystem} region={household.region} />
+      <ReceiptScanSection unitSystem={unitSystem} region={household.region} isPro={isPro(household)} />
 
       <ReceiptHistory scans={allScans} unitSystem={unitSystem} region={household.region} />
     </div>
