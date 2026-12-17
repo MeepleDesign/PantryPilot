@@ -1,12 +1,27 @@
+import Link from "next/link";
+import { Sparkles } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentHousehold } from "@/lib/current-household";
 import { RecipeViewTabs } from "@/components/recipe-view-tabs";
-import { CommunityRecipeList, type CommunityRecipeCard } from "@/components/community-recipe-list";
+import { CommunityDiscovery, type CommunityRecipeCard } from "@/components/community-discovery";
 import {
   getCommunityRatings,
   getCommunityHouseholdNames,
   getCommunityImportCounts,
 } from "@/lib/community-data";
+
+function buildHref(
+  params: Record<string, string>,
+  overrides: Record<string, string | null>,
+) {
+  const next = new URLSearchParams(params);
+  for (const [key, value] of Object.entries(overrides)) {
+    if (value === null) next.delete(key);
+    else next.set(key, value);
+  }
+  const qs = next.toString();
+  return qs ? `/recipes/community?${qs}` : "/recipes/community";
+}
 
 export default async function CommunityRecipesPage({
   searchParams,
@@ -15,14 +30,20 @@ export default async function CommunityRecipesPage({
   const cuisine = typeof params.cuisine === "string" ? params.cuisine : "";
   const minRating = typeof params.minRating === "string" ? Number(params.minRating) : 0;
   const mineOnly = params.mine === "1";
-  const sort = typeof params.sort === "string" ? params.sort : "name";
+  const sort = typeof params.sort === "string" ? params.sort : "trending";
+
+  const currentParams: Record<string, string> = {};
+  if (cuisine) currentParams.cuisine = cuisine;
+  if (minRating) currentParams.minRating = String(minRating);
+  if (mineOnly) currentParams.mine = "1";
+  if (sort) currentParams.sort = sort;
 
   const supabase = await createClient();
   const { household } = await getCurrentHousehold();
 
   let query = supabase
     .from("recipes")
-    .select("id, name, cuisine, course, household_id, community_origin_id, image_url")
+    .select("id, name, cuisine, course, household_id, community_origin_id, image_url, image_is_stock")
     .eq("is_shared", true)
     .order("name");
   if (cuisine) query = query.eq("cuisine", cuisine);
@@ -56,6 +77,7 @@ export default async function CommunityRecipesPage({
       rating: ratingsMap[originId] ?? null,
       importCount: importCountsMap[originId] ?? 0,
       imageUrl: r.image_url,
+      imageIsStock: !!r.image_is_stock,
     };
   });
 
@@ -67,6 +89,12 @@ export default async function CommunityRecipesPage({
     cards = [...cards].sort((a, b) => b.importCount - a.importCount);
   } else if (sort === "rating") {
     cards = [...cards].sort((a, b) => (b.rating?.avg ?? 0) - (a.rating?.avg ?? 0));
+  } else if (sort === "trending") {
+    cards = [...cards].sort((a, b) => {
+      const scoreA = (a.rating?.avg ?? 0) * Math.log(2 + (a.rating?.count ?? 0)) + a.importCount * 0.15;
+      const scoreB = (b.rating?.avg ?? 0) * Math.log(2 + (b.rating?.count ?? 0)) + b.importCount * 0.15;
+      return scoreB - scoreA;
+    });
   }
 
   const totalMyImports = mineOnly
@@ -77,12 +105,22 @@ export default async function CommunityRecipesPage({
     new Set((shared ?? []).map((r) => r.cuisine).filter((c): c is string => !!c)),
   ).sort();
 
+  const SORTS = [
+    { value: "trending", label: "Trending" },
+    { value: "name", label: "A–Z" },
+    { value: "imports", label: "Most imported" },
+    { value: "rating", label: "Top rated" },
+  ];
+
   return (
     <div>
-      <div className="mb-6">
-        <h1 className="text-2xl font-semibold tracking-tight">Recipes</h1>
-        <p className="text-sm text-muted">
-          {cards.length} community recipe{cards.length === 1 ? "" : "s"}
+      <div className="mb-6 overflow-hidden rounded-2xl border border-border bg-gradient-to-br from-brand/10 via-surface to-accent/10 p-6 sm:p-8">
+        <span className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-surface/80 px-2.5 py-1 text-[11px] font-medium text-brand-dark shadow-sm">
+          <Sparkles className="h-3 w-3" /> Discover
+        </span>
+        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Recipes from the community</h1>
+        <p className="mt-1 max-w-lg text-sm text-muted">
+          Browse and import {cards.length} recipe{cards.length === 1 ? "" : "s"} shared by households like yours.
         </p>
       </div>
 
@@ -101,58 +139,81 @@ export default async function CommunityRecipesPage({
         </p>
       )}
 
-      <form className="mb-6 flex flex-wrap gap-3" method="get">
-        <select
-          name="sort"
-          defaultValue={sort}
-          className="rounded-lg border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-brand"
-        >
-          <option value="name">Sort: A–Z</option>
-          <option value="imports">Sort: Most imported</option>
-          <option value="rating">Sort: Top rated</option>
-        </select>
-        <select
-          name="cuisine"
-          defaultValue={cuisine}
-          className="rounded-lg border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-brand"
-        >
-          <option value="">All cuisines</option>
-          {cuisines.map((c) => (
-            <option key={c} value={c}>
-              {c}
-            </option>
-          ))}
-        </select>
-        <select
-          name="minRating"
-          defaultValue={minRating || ""}
-          className="rounded-lg border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-brand"
-        >
-          <option value="">Any rating</option>
-          <option value="4">★★★★ & up</option>
-          <option value="3">★★★ & up</option>
-          <option value="2">★★ & up</option>
-          <option value="1">★ & up</option>
-        </select>
-        <label className="flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-2 text-sm">
-          <input
-            type="checkbox"
-            name="mine"
-            value="1"
-            defaultChecked={mineOnly}
-            className="h-4 w-4 accent-brand"
-          />
-          Recipes I&apos;ve shared
-        </label>
-        <button
-          type="submit"
-          className="rounded-lg border border-border px-4 py-2 text-sm font-medium hover:bg-surface"
-        >
-          Filter
-        </button>
-      </form>
+      <div className="mb-3 flex gap-1.5 overflow-x-auto rounded-lg border border-border bg-surface p-1 text-sm">
+        {SORTS.map((s) => (
+          <Link
+            key={s.value}
+            href={buildHref(currentParams, { sort: s.value === "trending" ? null : s.value })}
+            className={`shrink-0 rounded-md px-3 py-1.5 text-center font-medium transition-colors ${
+              sort === s.value ? "bg-brand/10 text-brand-dark" : "text-muted hover:text-foreground"
+            }`}
+          >
+            {s.label}
+          </Link>
+        ))}
+      </div>
 
-      <CommunityRecipeList recipes={cards} />
+      <div className="scrollbar-none mb-4 flex flex-wrap items-center gap-2 overflow-x-auto">
+        <Link
+          href={buildHref(currentParams, { cuisine: null })}
+          className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
+            !cuisine
+              ? "border-brand/40 bg-brand/10 text-brand-dark"
+              : "border-border bg-surface text-muted hover:text-foreground"
+          }`}
+        >
+          All cuisines
+        </Link>
+        {cuisines.map((c) => (
+          <Link
+            key={c}
+            href={buildHref(currentParams, { cuisine: cuisine === c ? null : c })}
+            className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
+              cuisine === c
+                ? "border-brand/40 bg-brand/10 text-brand-dark"
+                : "border-border bg-surface text-muted hover:text-foreground"
+            }`}
+          >
+            {c}
+          </Link>
+        ))}
+
+        <span className="mx-1 hidden h-5 w-px bg-border sm:block" />
+
+        <form className="flex shrink-0 items-center gap-2" method="get">
+          {sort !== "trending" && <input type="hidden" name="sort" value={sort} />}
+          {cuisine && <input type="hidden" name="cuisine" value={cuisine} />}
+          <select
+            name="minRating"
+            defaultValue={minRating || ""}
+            className="rounded-full border border-border bg-surface px-3 py-1.5 text-xs outline-none focus:border-brand"
+          >
+            <option value="">Any rating</option>
+            <option value="4">★★★★ & up</option>
+            <option value="3">★★★ & up</option>
+            <option value="2">★★ & up</option>
+            <option value="1">★ & up</option>
+          </select>
+          <label className="flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1.5 text-xs">
+            <input
+              type="checkbox"
+              name="mine"
+              value="1"
+              defaultChecked={mineOnly}
+              className="h-3.5 w-3.5 accent-brand"
+            />
+            Shared by me
+          </label>
+          <button
+            type="submit"
+            className="rounded-full bg-brand px-3 py-1.5 text-xs font-medium text-brand-foreground hover:bg-brand-dark"
+          >
+            Apply
+          </button>
+        </form>
+      </div>
+
+      <CommunityDiscovery recipes={cards} />
     </div>
   );
 }
