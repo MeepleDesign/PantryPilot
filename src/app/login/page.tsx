@@ -1,6 +1,6 @@
 import { signIn, signUp } from "./actions";
 import Link from "next/link";
-import { Compass } from "lucide-react";
+import { BrandMark } from "@/components/brand-mark";
 import { GroceriesIllustration } from "@/components/illustrations";
 
 export default async function LoginPage({
@@ -21,7 +21,7 @@ export default async function LoginPage({
         <div className="mb-8 text-center">
           <h1 className="inline-flex items-center gap-2 text-2xl font-semibold tracking-tight">
             <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-brand text-brand-foreground shadow-sm">
-              <Compass className="h-5 w-5" />
+              <BrandMark className="h-7 w-7" />
             </span>
             PantryNavigator
           </h1>

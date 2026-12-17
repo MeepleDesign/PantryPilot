@@ -18,13 +18,19 @@ function shade(hex: string, percent: number) {
 
 function Accessory({ type }: { type: AvatarAccessory }) {
   switch (type) {
-    case "leaf":
+    case "leaf": {
+      const petal = "M50 17 C47.3 12.4 47.3 6.4 50 2.6 C52.7 6.4 52.7 12.4 50 17 Z";
       return (
-        <g>
-          <path d="M50 10 C41 2 30 5 31 15 C40 18 48 16 50 10 Z" fill="#4b8a3f" stroke="#3a6e30" strokeWidth="1.5" />
-          <path d="M50 10 C59 2 70 5 69 15 C60 18 52 16 50 10 Z" fill="#5c9c4d" stroke="#3a6e30" strokeWidth="1.5" />
+        <g stroke="#3a6e30" strokeWidth="1.1" strokeLinejoin="round">
+          <path d={petal} fill="#4b8a3f" transform="rotate(-52 50 17)" />
+          <path d={petal} fill="#5c9c4d" transform="rotate(-26 50 17)" />
+          <path d={petal} fill="#4b8a3f" transform="rotate(0 50 17)" />
+          <path d={petal} fill="#5c9c4d" transform="rotate(26 50 17)" />
+          <path d={petal} fill="#4b8a3f" transform="rotate(52 50 17)" />
+          <circle cx="50" cy="17" r="2.6" fill="#3a6e30" stroke="none" />
         </g>
       );
+    }
     case "chefHat":
       return (
         <g>
