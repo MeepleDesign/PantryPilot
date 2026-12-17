@@ -77,6 +77,7 @@ const PLAN_FEATURES: { label: string; free: boolean; pro: boolean }[] = [
   { label: "Import recipes from any website", free: true, pro: true },
   { label: "AI recipe photo import", free: false, pro: true },
   { label: "AI pantry photo scan", free: false, pro: true },
+  { label: "AI receipt scan & spend tracking", free: false, pro: true },
   { label: "Community recipe library", free: false, pro: true },
 ];
 
@@ -350,7 +351,8 @@ export default function LandingPage() {
           </table>
         </div>
         <p className="mt-4 text-center text-sm text-muted">
-          Pro plan pricing is coming soon — everything is free to use while we finish it.
+          Pro is £1.99/month or £19.99/year (2 months free) — try it free for 7 days, cancel
+          anytime.
         </p>
       </section>
 
@@ -403,15 +405,21 @@ function BrowserFrame({
         <span className="h-2.5 w-2.5 rounded-full bg-warn/40" />
         <span className="h-2.5 w-2.5 rounded-full bg-success/40" />
       </div>
-      <Image
-        src={src}
-        alt={alt}
-        width={1440}
-        height={900}
-        priority={priority}
-        className="h-auto w-full"
-        sizes="(min-width: 768px) 50vw, 100vw"
-      />
+      {/* On small screens a full desktop screenshot scales down to the point of being
+          unreadable, so crop out the sidebar and zoom into the content, same as the
+          "how it works" strip below. From md up, show the untouched screenshot. */}
+      <div className="relative aspect-[4/3] md:aspect-[1440/900]">
+        <div className="absolute inset-y-0 -left-[26%] w-[150%] md:inset-0 md:left-0 md:w-full">
+          <Image
+            src={src}
+            alt={alt}
+            fill
+            priority={priority}
+            className="object-cover object-top"
+            sizes="(min-width: 768px) 50vw, 150vw"
+          />
+        </div>
+      </div>
     </div>
   );
 }
