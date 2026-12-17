@@ -1,5 +1,7 @@
+import { Snowflake } from "lucide-react";
 import { getCurrentHousehold } from "@/lib/current-household";
 import { createClient } from "@/lib/supabase/server";
+import { PageHeader } from "@/components/page-header";
 import { BatchList } from "@/components/batch-list";
 import type { MealBatch } from "@/lib/types";
 
@@ -23,10 +25,11 @@ export default async function BatchesPage() {
 
   return (
     <div className="mx-auto max-w-2xl">
-      <div className="mb-6">
-        <h1 className="text-2xl font-semibold tracking-tight">Batches</h1>
-        <p className="text-sm text-muted">Cooked-ahead meals in your freezer and fridge</p>
-      </div>
+      <PageHeader
+        icon={Snowflake}
+        title="Batches"
+        description="Cooked-ahead meals in your freezer and fridge"
+      />
       <BatchList batches={(batches.data as MealBatch[] | null) ?? []} recipes={recipes.data ?? []} />
     </div>
   );

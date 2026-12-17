@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { Lock } from "lucide-react";
+import { Lock, ShieldCheck } from "lucide-react";
 import { EmptyState } from "@/components/empty-state";
+import { PageHeader } from "@/components/page-header";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentHousehold } from "@/lib/current-household";
 import { AdminReportsList, type AdminReportRow } from "@/components/admin-reports-list";
@@ -66,7 +67,7 @@ export default async function AdminReportsPage() {
 
   return (
     <div>
-      <h1 className="mb-6 text-2xl font-semibold tracking-tight">Admin</h1>
+      <PageHeader icon={ShieldCheck} title="Admin" />
 
       <CollapsibleSection title="Platform stats" subtitle="Users, households, spend" defaultOpen>
         <PlatformStatsTiles stats={stats} />

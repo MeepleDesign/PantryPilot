@@ -1,5 +1,6 @@
-import { Sparkles, Bell } from "lucide-react";
+import { Sparkles, Bell, Settings } from "lucide-react";
 import { getCurrentHousehold } from "@/lib/current-household";
+import { PageHeader } from "@/components/page-header";
 import { HouseholdSettingsForm, JoinHouseholdForm } from "@/components/settings-forms";
 import { LinkButton } from "@/components/link-button";
 import { AppearanceSettings } from "@/components/appearance-settings";
@@ -16,7 +17,7 @@ export default async function SettingsPage() {
 
   return (
     <div className="mx-auto max-w-xl space-y-8">
-      <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
+      <PageHeader icon={Settings} title="Settings" />
 
       <section className="rounded-xl border border-border bg-surface p-5 shadow-sm">
         <h2 className="mb-4 font-medium">Appearance</h2>

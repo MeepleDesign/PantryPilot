@@ -5,6 +5,7 @@ import { getCurrentHousehold } from "@/lib/current-household";
 import { RecipeBrowser } from "@/components/recipe-views";
 import { RecipeViewTabs } from "@/components/recipe-view-tabs";
 import { EmptyState } from "@/components/empty-state";
+import { PageHeader } from "@/components/page-header";
 import { LinkButton } from "@/components/link-button";
 import { RecipeFilterBar } from "@/components/recipe-filter-bar";
 import { computeRecipeMatches } from "@/lib/pantry-match";
@@ -107,21 +108,20 @@ export default async function RecipesPage({
 
   return (
     <div>
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Recipes</h1>
-          <p className="text-sm text-muted">
-            {visibleRecipes.length} recipe{visibleRecipes.length === 1 ? "" : "s"}
-          </p>
-        </div>
-        <LinkButton
-          href="/recipes/new"
-          className="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-brand-foreground shadow-sm transition-colors hover:bg-brand-dark"
-        >
-          <Plus className="h-4 w-4" />
-          Add recipe
-        </LinkButton>
-      </div>
+      <PageHeader
+        icon={BookOpen}
+        title="Recipes"
+        description={`${visibleRecipes.length} recipe${visibleRecipes.length === 1 ? "" : "s"}`}
+        action={
+          <LinkButton
+            href="/recipes/new"
+            className="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-brand-foreground shadow-sm transition-colors hover:bg-brand-dark"
+          >
+            <Plus className="h-4 w-4" />
+            Add recipe
+          </LinkButton>
+        }
+      />
 
       <RecipeViewTabs active="mine" />
 

@@ -1,5 +1,7 @@
+import { CalendarDays } from "lucide-react";
 import { getCurrentHousehold } from "@/lib/current-household";
 import { createClient } from "@/lib/supabase/server";
+import { PageHeader } from "@/components/page-header";
 import { MealEntryRow } from "@/components/meal-entry-row";
 import { QuickAddMealForm } from "@/components/quick-add-meal-form";
 import { GenerateWeekForm } from "@/components/generate-week-form";
@@ -75,10 +77,7 @@ export default async function PlannerPage() {
 
   return (
     <div>
-      <div className="mb-6">
-        <h1 className="text-2xl font-semibold tracking-tight">Meal planner</h1>
-        <p className="text-sm text-muted">Next 7 days</p>
-      </div>
+      <PageHeader icon={CalendarDays} title="Meal planner" description="Next 7 days" />
 
       <GenerateWeekForm
         dates={dateOptions}

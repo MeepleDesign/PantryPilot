@@ -63,9 +63,9 @@ export function Nav({
               <Link
                 key={item.href}
                 href={item.href}
-                className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                className={`relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
                   active
-                    ? "bg-brand/10 text-brand-dark"
+                    ? "bg-brand/10 text-brand-dark before:absolute before:-left-1 before:top-1/2 before:h-5 before:w-1 before:-translate-y-1/2 before:rounded-full before:bg-brand"
                     : "text-muted hover:bg-background hover:text-foreground"
                 }`}
               >

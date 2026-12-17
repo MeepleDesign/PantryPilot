@@ -1,7 +1,8 @@
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, Archive } from "lucide-react";
 import { getCurrentHousehold } from "@/lib/current-household";
 import { createClient } from "@/lib/supabase/server";
 import { isPro } from "@/lib/plan";
+import { PageHeader } from "@/components/page-header";
 import { PantryAddToggle } from "@/components/pantry-add-toggle";
 import { PantryItemList } from "@/components/pantry-item-list";
 import { PantryPhotoSection } from "@/components/pantry-photo-section";
@@ -44,12 +45,11 @@ export default async function PantryPage() {
 
   return (
     <div>
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">My Pantry</h1>
-          <p className="text-sm text-muted">{pantryItems.length} items tracked</p>
-        </div>
-      </div>
+      <PageHeader
+        icon={Archive}
+        title="My Pantry"
+        description={`${pantryItems.length} item${pantryItems.length === 1 ? "" : "s"} tracked`}
+      />
 
       {(expiredItems.length > 0 || soonItems.length > 0) && (
         <div className="mb-6 rounded-xl border border-warn/40 bg-warn/5 p-4">

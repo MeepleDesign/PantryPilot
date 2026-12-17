@@ -2,6 +2,7 @@ import Link from "next/link";
 import { PackageCheck, ShoppingCart, Receipt, ArrowRight } from "lucide-react";
 import { getCurrentHousehold } from "@/lib/current-household";
 import { createClient } from "@/lib/supabase/server";
+import { PageHeader } from "@/components/page-header";
 import {
   RegenerateButton,
   ResetButton,
@@ -49,20 +50,23 @@ export default async function ShoppingListPage() {
 
   return (
     <div className="mx-auto max-w-2xl">
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Shopping list</h1>
-          <p className="text-sm text-muted">
-            For {household.default_supermarket ?? "your supermarket"}. Recalculate
-            after changing your meal plan
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2 print:hidden">
-          <PrintButton label="Print" />
-          <RegenerateButton />
-          <ResetButton />
-        </div>
-      </div>
+      <PageHeader
+        icon={ShoppingCart}
+        title="Shopping list"
+        description={
+          <>
+            For {household.default_supermarket ?? "your supermarket"}. Recalculate after changing
+            your meal plan
+          </>
+        }
+        action={
+          <div className="flex flex-wrap items-center gap-2 print:hidden">
+            <PrintButton label="Print" />
+            <RegenerateButton />
+            <ResetButton />
+          </div>
+        }
+      />
 
       <Link
         href="/shopping-list/spending"
