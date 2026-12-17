@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { LinkButton } from "@/components/link-button";
 import {
-  ChefHat,
+  Compass,
   BookOpen,
   CalendarDays,
   Archive,
@@ -121,7 +121,7 @@ export default function LandingPage() {
       <header className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-5 md:px-8">
         <div className="flex items-center gap-2.5">
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand text-brand-foreground shadow-sm">
-            <ChefHat className="h-5 w-5" />
+            <Compass className="h-5 w-5" />
           </span>
           <span className="font-semibold tracking-tight">PantryNavigator</span>
         </div>
@@ -359,7 +359,7 @@ export default function LandingPage() {
       <footer className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-4 py-8 text-xs text-muted sm:flex-row md:px-8">
         <div className="flex items-center gap-2">
           <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-brand text-brand-foreground">
-            <ChefHat className="h-3.5 w-3.5" />
+            <Compass className="h-3.5 w-3.5" />
           </span>
           <span className="font-medium text-foreground">PantryNavigator</span>
         </div>

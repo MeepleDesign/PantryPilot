@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  ChefHat,
+  Compass,
   LayoutDashboard,
   BookOpen,
   CalendarDays,
@@ -47,7 +47,7 @@ export function Nav({
       <aside className="hidden w-60 flex-col border-r border-border bg-surface px-4 py-6 md:flex print:hidden">
         <div className="mb-8 flex items-center gap-2.5 px-2">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand text-brand-foreground shadow-sm">
-            <ChefHat className="h-5 w-5" />
+            <Compass className="h-5 w-5" />
           </span>
           <div className="min-w-0">
             <p className="text-sm font-semibold leading-tight">PantryNavigator</p>
@@ -136,7 +136,7 @@ export function TopBarTitle({ householdName }: { householdName: string }) {
         aria-label="PantryNavigator home"
         className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand text-brand-foreground shadow-sm md:hidden"
       >
-        <ChefHat className="h-4 w-4" />
+        <Compass className="h-4 w-4" />
       </Link>
       <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-sm">
         <span className="hidden truncate text-muted sm:inline">{householdName}</span>
