@@ -104,7 +104,7 @@ export default async function RecipeDetailPage({ params }: PageProps<"/recipes/[
       </div>
 
       {recipe.image_url && (
-        <div className="relative mt-3 h-56 w-full overflow-hidden rounded-xl border border-border sm:h-72">
+        <div className="relative mt-3 h-64 w-full overflow-hidden rounded-xl border border-border sm:h-96">
           <RecipeImage
             src={recipe.image_url}
             name={recipe.name}
@@ -228,15 +228,13 @@ export default async function RecipeDetailPage({ params }: PageProps<"/recipes/[
         </p>
       )}
 
-      <div className="mb-6 rounded-xl border border-border bg-surface p-3 shadow-sm print:hidden">
-        <InteractiveStars recipeId={id} initialRating={myRating} />
-      </div>
+      <div className="mb-8 space-y-3 rounded-2xl border border-brand/20 bg-brand/5 p-3 print:hidden">
+        <div className="rounded-xl border border-border bg-surface p-3 shadow-sm">
+          <InteractiveStars recipeId={id} initialRating={myRating} />
+        </div>
 
-      <div className="mb-3 print:hidden">
         <CookNowButton recipeId={id} />
-      </div>
 
-      <div className="mb-6 print:hidden">
         <AddToPlanForm
           recipeId={id}
           baseServings={recipe.servings}
