@@ -1,10 +1,9 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { Download, Flag, Flame, Users, ChefHat } from "lucide-react";
-import { RecipePlaceholder } from "@/components/recipe-placeholder";
+import { RecipeImage } from "@/components/recipe-image";
 import { StockPhotoBadge } from "@/components/stock-photo-badge";
 import { StaticStars } from "@/components/star-rating";
 import { Spinner } from "@/components/spinner";
@@ -94,18 +93,15 @@ function FeaturedCard({ recipe }: { recipe: CommunityRecipeCard }) {
       href={`/recipes/${recipe.id}`}
       className="group relative h-48 w-72 shrink-0 snap-start overflow-hidden rounded-2xl shadow-sm transition hover:shadow-lg"
     >
-      {recipe.imageUrl ? (
-        <Image
-          src={recipe.imageUrl}
-          alt={recipe.name}
-          fill
-          className="object-cover transition-transform duration-300 group-hover:scale-105"
-          sizes="288px"
-          unoptimized
-        />
-      ) : (
-        <RecipePlaceholder name={recipe.name} size="md" />
-      )}
+      <RecipeImage
+        src={recipe.imageUrl}
+        name={recipe.name}
+        fill
+        className="object-cover transition-transform duration-300 group-hover:scale-105"
+        sizes="288px"
+        unoptimized
+        placeholderSize="md"
+      />
       <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent" />
       {recipe.rating && recipe.rating.count > 0 && (
         <span className="absolute right-2.5 top-2.5 flex items-center gap-1 rounded-full bg-black/55 px-2 py-1 text-[11px] font-medium text-white backdrop-blur-sm">
@@ -131,21 +127,16 @@ function DiscoveryCard({ recipe }: { recipe: CommunityRecipeCard }) {
   return (
     <div className="group animate-fade-in-up flex flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-sm transition hover:-translate-y-0.5 hover:border-brand hover:shadow-md">
       <Link href={`/recipes/${recipe.id}`} className="relative block aspect-[4/3] w-full overflow-hidden bg-background">
-        {recipe.imageUrl ? (
-          <>
-            <Image
-              src={recipe.imageUrl}
-              alt={recipe.name}
-              fill
-              className="object-cover transition-transform duration-300 group-hover:scale-105"
-              sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
-              unoptimized
-            />
-            {recipe.imageIsStock && <StockPhotoBadge />}
-          </>
-        ) : (
-          <RecipePlaceholder name={recipe.name} size="md" />
-        )}
+        <RecipeImage
+          src={recipe.imageUrl}
+          name={recipe.name}
+          fill
+          className="object-cover transition-transform duration-300 group-hover:scale-105"
+          sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+          unoptimized
+          placeholderSize="md"
+        />
+        {recipe.imageUrl && recipe.imageIsStock && <StockPhotoBadge />}
         {recipe.cuisine && (
           <span className="absolute left-2.5 top-2.5 rounded-full bg-black/55 px-2 py-1 text-[11px] font-medium text-white backdrop-blur-sm">
             {recipe.cuisine}

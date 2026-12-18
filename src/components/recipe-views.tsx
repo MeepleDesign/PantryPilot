@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import {
   List,
   Rows3,
@@ -14,7 +13,7 @@ import {
 } from "lucide-react";
 import { StaticStars } from "@/components/star-rating";
 import { StockPhotoBadge } from "@/components/stock-photo-badge";
-import { RecipePlaceholder } from "@/components/recipe-placeholder";
+import { RecipeImage } from "@/components/recipe-image";
 import type { RecipeMatch } from "@/lib/pantry-match";
 import type { Recipe } from "@/lib/types";
 
@@ -237,17 +236,14 @@ function ListDetailsView({
             className="animate-fade-in-up flex items-center gap-3 px-4 py-3 text-sm transition-colors hover:bg-background"
           >
             <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-background">
-              {recipe.image_url ? (
-                <Image
-                  src={recipe.image_url}
-                  alt={recipe.name}
-                  fill
-                  className="object-cover"
-                  unoptimized
-                />
-              ) : (
-                <RecipePlaceholder name={recipe.name} size="xs" />
-              )}
+              <RecipeImage
+                src={recipe.image_url}
+                name={recipe.name}
+                fill
+                className="object-cover"
+                unoptimized
+                placeholderSize="xs"
+              />
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex min-w-0 items-center gap-2">
@@ -318,22 +314,17 @@ function TilesView({
             href={`/recipes/${recipe.id}`}
             className="animate-fade-in-up flex flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-sm transition hover:-translate-y-0.5 hover:border-brand hover:shadow-md"
           >
-            {recipe.image_url ? (
-              <div className={`relative w-full ${imgHeight}`}>
-                <Image
-                  src={recipe.image_url}
-                  alt={recipe.name}
-                  fill
-                  className="object-cover"
-                  unoptimized
-                />
-                {recipe.image_is_stock && <StockPhotoBadge />}
-              </div>
-            ) : (
-              <div className={`w-full ${imgHeight}`}>
-                <RecipePlaceholder name={recipe.name} size={size === "small" ? "sm" : "md"} />
-              </div>
-            )}
+            <div className={`relative w-full ${imgHeight}`}>
+              <RecipeImage
+                src={recipe.image_url}
+                name={recipe.name}
+                fill
+                className="object-cover"
+                unoptimized
+                placeholderSize={size === "small" ? "sm" : "md"}
+              />
+              {recipe.image_url && recipe.image_is_stock && <StockPhotoBadge />}
+            </div>
             <div className={`flex flex-1 flex-col ${padding}`}>
               <div className="mb-1 flex items-start justify-between gap-2">
                 <h3 className={`font-medium leading-snug ${size === "small" ? "text-sm" : ""}`}>

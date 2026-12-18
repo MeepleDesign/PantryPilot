@@ -1,7 +1,6 @@
 import Link from "next/link";
-import Image from "next/image";
 import { StockPhotoBadge } from "@/components/stock-photo-badge";
-import { RecipePlaceholder } from "@/components/recipe-placeholder";
+import { RecipeImage } from "@/components/recipe-image";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { MarkCookedButton } from "@/components/cook-view-actions";
@@ -166,20 +165,15 @@ function RecipeBlock({
   return (
     <div className="mb-8 overflow-hidden rounded-xl border border-border bg-surface shadow-sm">
       <div className="relative h-36 w-full border-b border-border sm:h-44 print:hidden">
-        {recipe.image_url ? (
-          <>
-            <Image
-              src={recipe.image_url}
-              alt={recipe.name}
-              fill
-              className="object-cover"
-              unoptimized
-            />
-            {recipe.image_is_stock && <StockPhotoBadge withLabel />}
-          </>
-        ) : (
-          <RecipePlaceholder name={recipe.name} size="md" />
-        )}
+        <RecipeImage
+          src={recipe.image_url}
+          name={recipe.name}
+          fill
+          className="object-cover"
+          unoptimized
+          placeholderSize="md"
+        />
+        {recipe.image_url && recipe.image_is_stock && <StockPhotoBadge withLabel />}
       </div>
       <div className="p-4">
       <div className="mb-3 flex items-center justify-between gap-2">
