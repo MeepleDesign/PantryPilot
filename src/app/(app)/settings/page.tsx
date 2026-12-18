@@ -1,4 +1,4 @@
-import { Sparkles, Bell, Settings } from "lucide-react";
+import { Sparkles, Bell, Settings, Palette, Users } from "lucide-react";
 import { getCurrentHousehold } from "@/lib/current-household";
 import { PageHeader } from "@/components/page-header";
 import { HouseholdSettingsForm, JoinHouseholdForm } from "@/components/settings-forms";
@@ -20,7 +20,12 @@ export default async function SettingsPage() {
       <PageHeader icon={Settings} title="Settings" />
 
       <section className="rounded-xl border border-border bg-surface p-5 shadow-sm">
-        <h2 className="mb-4 font-medium">Appearance</h2>
+        <h2 className="mb-4 flex items-center gap-2 font-medium">
+          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-brand/10 text-brand-dark">
+            <Palette className="h-4 w-4" />
+          </span>
+          Appearance
+        </h2>
         <AppearanceSettings />
       </section>
 
@@ -35,7 +40,12 @@ export default async function SettingsPage() {
       </section>
 
       <section className="rounded-xl border border-border bg-surface p-5 shadow-sm">
-        <h2 className="mb-4 font-medium">Household</h2>
+        <h2 className="mb-4 flex items-center gap-2 font-medium">
+          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-brand/10 text-brand-dark">
+            <Users className="h-4 w-4" />
+          </span>
+          Household
+        </h2>
         <HouseholdSettingsForm household={household} />
         <div className="mt-5 border-t border-border pt-4">
           <p className="mb-1 text-sm font-medium">Invite your partner</p>
