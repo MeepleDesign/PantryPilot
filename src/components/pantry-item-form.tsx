@@ -2,6 +2,7 @@
 
 import { formatShortDate } from "@/lib/format-date";
 import { Star } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { addPantryItem, updatePantryItem, deletePantryItem } from "@/lib/actions/pantry";
 import { toggleKeyIngredient } from "@/lib/actions/key-ingredients";
@@ -29,6 +30,7 @@ export function PantryItemForm({
   const [unit, setUnit] = useState("");
   const [keyIngredient, setKeyIngredient] = useState(false);
   const showToast = useToast();
+  const router = useRouter();
 
   return (
     <form
@@ -55,6 +57,7 @@ export function PantryItemForm({
           setUnit("");
           setKeyIngredient(false);
           showToast(`${name} added to pantry`);
+          router.refresh();
           onDone?.();
         });
       }}
@@ -154,6 +157,7 @@ export function PantryItemRow({
   const [name, setName] = useState(item.ingredient_name);
   const [unit, setUnit] = useState(item.unit ?? "");
   const [keyIngredient, setKeyIngredient] = useState(isKeyIngredient);
+  const router = useRouter();
 
   const status = expiryStatus(item.expiry_date);
   const expiringSoon = status === "soon";
@@ -181,6 +185,7 @@ export function PantryItemRow({
               default_target_quantity: quantity,
               default_unit: unit || null,
             });
+            router.refresh();
             setEditing(false);
           });
         }}
@@ -333,6 +338,7 @@ export function PantryItemRow({
                   notes: item.notes,
                 });
               }
+              router.refresh();
               setAdjustingQty(false);
             });
           }}
@@ -373,6 +379,7 @@ export function PantryItemRow({
             onClick={() => {
               startTransition(async () => {
                 await deletePantryItem(item.id, "used");
+                router.refresh();
                 setConfirmingRemove(false);
               });
             }}
@@ -385,6 +392,7 @@ export function PantryItemRow({
             onClick={() => {
               startTransition(async () => {
                 await deletePantryItem(item.id, "wasted");
+                router.refresh();
                 setConfirmingRemove(false);
               });
             }}
