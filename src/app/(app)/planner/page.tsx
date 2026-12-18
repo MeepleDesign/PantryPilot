@@ -85,7 +85,7 @@ export default async function PlannerPage() {
         wellnessTagOptions={wellnessTagOptions}
       />
 
-      <div className="space-y-4">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3">
         {dates.map((date, dayIndex) => {
           const dayEntries = (entries as MealPlanEntry[] | null)?.filter(
             (e) => e.plan_date === date,
