@@ -1,7 +1,7 @@
 "use client";
 
 import { formatShortDate } from "@/lib/format-date";
-import { Star } from "lucide-react";
+import { Star, Archive, Refrigerator, Snowflake, Package } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { addPantryItem, updatePantryItem, deletePantryItem } from "@/lib/actions/pantry";
@@ -15,6 +15,13 @@ import type { UnitSystem } from "@/lib/units";
 import type { PantryItem, StorageLocation } from "@/lib/types";
 
 const LOCATIONS: StorageLocation[] = ["cupboard", "fridge", "freezer", "other"];
+
+const LOCATION_ICONS: Record<StorageLocation, typeof Archive> = {
+  cupboard: Archive,
+  fridge: Refrigerator,
+  freezer: Snowflake,
+  other: Package,
+};
 
 export function PantryItemForm({
   onDone,
@@ -277,7 +284,8 @@ export function PantryItemRow({
       <div className="flex min-w-0 flex-1 items-center gap-3">
         <span
           aria-hidden
-          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-sm font-semibold ${
+          title={item.storage_location}
+          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
             expired
               ? "bg-danger/10 text-danger"
               : expiringSoon
@@ -285,7 +293,10 @@ export function PantryItemRow({
                 : "bg-brand/10 text-brand-dark"
           }`}
         >
-          {item.ingredient_name.trim().charAt(0).toUpperCase()}
+          {(() => {
+            const LocationIcon = LOCATION_ICONS[item.storage_location];
+            return <LocationIcon className="h-4 w-4" strokeWidth={2} />;
+          })()}
         </span>
         <div className="min-w-0">
           <p className="flex items-center gap-1 truncate font-medium">
