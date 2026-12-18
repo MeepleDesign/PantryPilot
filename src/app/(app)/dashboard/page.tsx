@@ -198,7 +198,7 @@ export default async function DashboardPage() {
 
       {!isPro(household) && <ProNudgeBanner householdId={household.id} />}
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         <Card title="Today's meals" href="/planner" icon={Utensils}>
           {todayMeals.data?.length ? (
             <ul className="space-y-1 text-sm">
@@ -213,6 +213,44 @@ export default async function DashboardPage() {
             </ul>
           ) : (
             <EmptyState icon={Utensils} title="Nothing planned for today" body="Add a meal from the planner." compact />
+          )}
+        </Card>
+
+        <Card
+          title="Use soon"
+          href="/pantry"
+          icon={AlertTriangle}
+          tone={expiredItems.length || keyIngredientAlerts.some((k) => k.status === "out") ? "danger" : soonItems.length || keyIngredientAlerts.length ? "warn" : undefined}
+        >
+          {expiredItems.length || soonItems.length || keyIngredientAlerts.length ? (
+            <ul className="space-y-1 text-sm">
+              {keyIngredientAlerts.slice(0, 5).map((k) => (
+                <li key={k.id} className="flex items-center justify-between gap-3">
+                  <span className="min-w-0 truncate">{k.ingredient_name}</span>
+                  <span className="shrink-0 rounded-full bg-danger/10 px-2 py-0.5 text-xs font-medium capitalize text-danger">
+                    {k.status === "out" ? "Out" : k.status === "expiring" ? "Expiring" : "Running low"}
+                  </span>
+                </li>
+              ))}
+              {expiredItems.slice(0, 5).map((p) => (
+                <li key={p.id} className="flex items-center justify-between gap-3">
+                  <span className="min-w-0 truncate">{p.ingredient_name}</span>
+                  <span className="shrink-0 rounded-full bg-danger/10 px-2 py-0.5 text-xs font-medium text-danger">
+                    Expired {formatShortDate(p.expiry_date)}
+                  </span>
+                </li>
+              ))}
+              {soonItems.slice(0, 5 - Math.min(expiredItems.length, 5)).map((p) => (
+                <li key={p.id} className="flex items-center justify-between gap-3">
+                  <span className="min-w-0 truncate">{p.ingredient_name}</span>
+                  <span className="shrink-0 rounded-full bg-warn/10 px-2 py-0.5 text-xs font-medium text-warn">
+                    Use by {formatShortDate(p.expiry_date)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <EmptyState icon={AlertTriangle} title="Nothing expiring soon" compact />
           )}
         </Card>
 
@@ -235,31 +273,6 @@ export default async function DashboardPage() {
             />
           ) : (
             <EmptyState icon={Archive} title="Your pantry is empty" body="Add what you have to get started." compact />
-          )}
-        </Card>
-
-        <Card title="Use soon" href="/pantry" icon={AlertTriangle}>
-          {expiredItems.length || soonItems.length ? (
-            <ul className="space-y-1 text-sm">
-              {expiredItems.slice(0, 5).map((p) => (
-                <li key={p.id} className="flex items-center justify-between gap-3">
-                  <span className="min-w-0 truncate">{p.ingredient_name}</span>
-                  <span className="shrink-0 rounded-full bg-danger/10 px-2 py-0.5 text-xs font-medium text-danger">
-                    Expired {formatShortDate(p.expiry_date)}
-                  </span>
-                </li>
-              ))}
-              {soonItems.slice(0, 5 - Math.min(expiredItems.length, 5)).map((p) => (
-                <li key={p.id} className="flex items-center justify-between gap-3">
-                  <span className="min-w-0 truncate">{p.ingredient_name}</span>
-                  <span className="shrink-0 rounded-full bg-warn/10 px-2 py-0.5 text-xs font-medium text-warn">
-                    Use by {formatShortDate(p.expiry_date)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <EmptyState icon={AlertTriangle} title="Nothing expiring soon" compact />
           )}
         </Card>
 
@@ -331,18 +344,34 @@ function Card({
   title,
   href,
   icon: Icon,
+  tone,
   children,
 }: {
   title: string;
   href: string;
   icon: typeof Utensils;
+  tone?: "warn" | "danger";
   children: React.ReactNode;
 }) {
+  const toneClass =
+    tone === "danger"
+      ? "border-danger/30 bg-danger/5"
+      : tone === "warn"
+        ? "border-warn/30 bg-warn/5"
+        : "border-border bg-surface";
+  const badgeClass =
+    tone === "danger"
+      ? "bg-danger/15 text-danger"
+      : tone === "warn"
+        ? "bg-warn/15 text-warn"
+        : "bg-brand/10 text-brand-dark";
   return (
-    <div className="flex flex-col rounded-xl border border-border bg-surface p-4 shadow-sm transition-shadow hover:shadow-md">
+    <div
+      className={`flex flex-col rounded-xl border p-4 shadow-sm transition-shadow hover:shadow-md ${toneClass}`}
+    >
       <div className="mb-3 flex items-center justify-between">
         <h2 className="flex items-center gap-2 font-medium">
-          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-brand/10 text-brand-dark">
+          <span className={`flex h-7 w-7 items-center justify-center rounded-lg ${badgeClass}`}>
             <Icon className="h-4 w-4" />
           </span>
           {title}
