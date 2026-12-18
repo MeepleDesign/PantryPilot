@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { User, Settings, CreditCard, LogOut } from "lucide-react";
+import { User, Settings, CreditCard, LogOut, Snowflake, HeartPulse } from "lucide-react";
 import { signOut } from "@/app/login/actions";
 import { AvatarGlyph } from "@/components/avatar-glyph";
 import { getAvatarBackgroundCss } from "@/lib/avatar-backgrounds";
@@ -63,7 +63,25 @@ export function AccountMenu({
             <p className="truncate text-sm font-medium">{displayName}</p>
             <p className="truncate text-xs text-muted">{householdName}</p>
           </div>
-          <div className="py-1">
+          <div className="py-1 md:hidden">
+            <Link
+              href="/batches"
+              onClick={() => setOpen(false)}
+              className="flex items-center gap-2.5 px-4 py-2 text-sm text-foreground hover:bg-background"
+            >
+              <Snowflake className="h-4 w-4" strokeWidth={2} />
+              Batches
+            </Link>
+            <Link
+              href="/health"
+              onClick={() => setOpen(false)}
+              className="flex items-center gap-2.5 px-4 py-2 text-sm text-foreground hover:bg-background"
+            >
+              <HeartPulse className="h-4 w-4" strokeWidth={2} />
+              Health
+            </Link>
+          </div>
+          <div className="border-t border-border py-1 md:border-t-0">
             <Link
               href="/profile"
               onClick={() => setOpen(false)}

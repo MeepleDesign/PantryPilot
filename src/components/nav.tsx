@@ -40,6 +40,9 @@ export function Nav({
   const items = isAdmin
     ? [...ITEMS, { href: "/admin/reports", label: "Admin", icon: ShieldCheck }]
     : ITEMS;
+  // Mobile bottom nav only has room for 5 items; Batches and Health move
+  // into the account menu on small screens instead of crowding the bar.
+  const mobileItems = items.filter((item) => item.href !== "/batches" && item.href !== "/health");
 
   return (
     <>
@@ -84,7 +87,7 @@ export function Nav({
 
       {/* Mobile bottom nav */}
       <nav className="fixed inset-x-0 bottom-0 z-20 flex border-t border-border bg-surface/95 shadow-[0_-2px_8px_rgba(0,0,0,0.04)] backdrop-blur md:hidden print:hidden">
-        {items.map((item) => {
+        {mobileItems.map((item) => {
           const active = pathname.startsWith(item.href);
           const Icon = item.icon;
           const badge = item.href === "/pantry" ? expiringCount : 0;
