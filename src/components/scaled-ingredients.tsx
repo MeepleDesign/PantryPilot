@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Sparkles, Check, Minus, X } from "lucide-react";
+import { Sparkles, Check, Minus, Circle } from "lucide-react";
 import {
   isMulticookerRecipe,
   machineHasCapacityLimit,
@@ -146,8 +146,9 @@ function PantryStatusIcon({ status }: { status: "have" | "partial" | "missing" |
   }
   if (status === "missing") {
     return (
-      <X
+      <Circle
         className="h-3.5 w-3.5 shrink-0 text-muted"
+        strokeWidth={2}
         aria-label="Not in your pantry"
       />
     );
