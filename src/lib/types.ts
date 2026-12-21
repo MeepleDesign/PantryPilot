@@ -1,6 +1,9 @@
 export type StorageLocation = "cupboard" | "fridge" | "freezer" | "other";
 export type MealSlot = "breakfast" | "lunch" | "dinner" | "snack";
 
+/** Meal slots in the order they're eaten, for sorting a day's entries. */
+export const MEAL_SLOT_ORDER: MealSlot[] = ["breakfast", "lunch", "dinner", "snack"];
+
 export type RecipeCourse = "main" | "side" | "snack" | "dessert";
 
 export type Recipe = {

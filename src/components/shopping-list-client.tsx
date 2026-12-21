@@ -28,11 +28,11 @@ export function RegenerateButton() {
     >
       {pending ? <Spinner className="h-4 w-4" /> : <RefreshCw className="h-4 w-4" />}
       {pending ? (
-        "Recalculating…"
+        "Updating…"
       ) : (
         <>
-          <span className="sm:hidden">Recalculate</span>
-          <span className="hidden sm:inline">Recalculate from plan</span>
+          <span className="sm:hidden">Update</span>
+          <span className="hidden sm:inline">Update from plan</span>
         </>
       )}
     </button>
@@ -77,8 +77,7 @@ export function ResetButton() {
       className="flex items-center gap-2 whitespace-nowrap rounded-lg border border-border bg-surface px-3 py-2 text-sm font-medium text-danger shadow-sm transition-colors hover:bg-background sm:px-4"
     >
       <X className="h-4 w-4" />
-      <span className="sm:hidden">Reset</span>
-      <span className="hidden sm:inline">Reset list</span>
+      Reset
     </button>
   );
 }
@@ -114,7 +113,7 @@ export function ShoppingListRow({
 
   return (
     <label
-      className={`animate-fade-in-up flex items-center gap-3 px-4 py-3 text-sm transition-colors duration-200 ${
+      className={`animate-fade-in-up flex cursor-pointer items-center gap-3 px-4 py-3 text-sm transition-colors duration-200 hover:bg-background/60 ${
         ticked ? "bg-background/60" : ""
       }`}
     >
@@ -128,7 +127,7 @@ export function ShoppingListRow({
           onTickedChange?.(item.id, next);
           startTransition(() => toggleShoppingItem(item.id, next));
         }}
-        className="h-4 w-4 accent-brand transition-transform duration-150 active:scale-90"
+        className="h-5 w-5 shrink-0 accent-brand transition-transform duration-150 active:scale-90"
       />
       <span
         className={`flex-1 transition-all duration-300 ${
@@ -160,7 +159,8 @@ export function ShoppingListRow({
               ? `No direct search for ${supermarketName} — opens a general web search instead`
               : "Search for this online"
         }
-        className="text-muted hover:text-brand print:hidden"
+        aria-label={`Search for ${item.ingredient_name} online`}
+        className="-m-1.5 rounded-md p-1.5 text-muted transition-colors hover:bg-brand/10 hover:text-brand print:hidden"
       >
         {hasDirectSearch(supermarketName) ? (
           <Search className="h-4 w-4" />
@@ -171,7 +171,8 @@ export function ShoppingListRow({
       <button
         disabled={pending}
         onClick={() => startTransition(() => removeShoppingItem(item.id))}
-        className="text-muted hover:text-danger print:hidden"
+        aria-label={`Remove ${item.ingredient_name}`}
+        className="-m-1.5 rounded-md p-1.5 text-muted transition-colors hover:bg-danger/10 hover:text-danger print:hidden"
       >
         <X className="h-4 w-4" />
       </button>
@@ -199,11 +200,13 @@ export function AddManualItemForm({ unitSystem }: { unitSystem: UnitSystem }) {
       <input
         name="ingredient_name"
         placeholder="Add an item…"
+        aria-label="Item name"
         required
         className="min-w-[140px] flex-1 rounded-lg border border-border bg-background px-2 py-1.5 text-sm"
       />
       <input
         name="quantity"
+        aria-label="Quantity"
         type="number"
         step="any"
         defaultValue={1}

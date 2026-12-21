@@ -8,8 +8,17 @@ export default function Loading() {
         <Skeleton className="mb-2 h-7 w-52" />
         <Skeleton className="h-4 w-32" />
       </div>
+      <div className="mb-4 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <div key={i} className="rounded-xl border border-border bg-surface p-4 shadow-sm">
+            <Skeleton className="mb-3 h-4 w-24" />
+            <Skeleton className="mb-1.5 h-8 w-16" />
+            <Skeleton className="h-3 w-20" />
+          </div>
+        ))}
+      </div>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        {Array.from({ length: 8 }).map((_, i) => (
+        {Array.from({ length: 4 }).map((_, i) => (
           <CardSkeleton key={i} lines={2} />
         ))}
       </div>

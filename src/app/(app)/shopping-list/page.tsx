@@ -55,37 +55,17 @@ export default async function ShoppingListPage() {
         title="Shopping list"
         description={
           <>
-            For {household.default_supermarket ?? "your supermarket"}. Recalculate after changing
-            your meal plan
+            For {household.default_supermarket ?? "your supermarket"}, built from your meal plan
           </>
         }
         action={
           <div className="flex flex-wrap items-center gap-2 print:hidden">
-            <PrintButton label="Print" />
             <RegenerateButton />
+            <PrintButton label="Print" outlined />
             <ResetButton />
           </div>
         }
       />
-
-      <Link
-        href="/shopping-list/spending"
-        className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-dashed border-brand/40 bg-brand/5 p-4 transition-colors hover:bg-brand/10 print:hidden"
-      >
-        <div className="flex items-center gap-3">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-brand/20 bg-surface text-brand shadow-sm">
-          <Receipt className="h-[18px] w-[18px]" />
-        </span>
-          <div>
-            <p className="text-sm font-medium">Spending &amp; receipts</p>
-            <p className="text-xs text-muted">
-              Track what you&apos;ve actually spent at the till, separate from this list, by
-              scanning your receipts here.
-            </p>
-          </div>
-        </div>
-        <ArrowRight className="h-4 w-4 shrink-0 text-muted" />
-      </Link>
 
       <div className="mb-4 print:hidden">
         <AddManualItemForm unitSystem={unitSystem} />
@@ -116,7 +96,7 @@ export default async function ShoppingListPage() {
           <EmptyState
             icon={ShoppingCart}
             title="Nothing to buy yet"
-            body="Plan some meals, then recalculate."
+            body="Plan some meals, then update the list."
           />
         </div>
       )}
@@ -139,6 +119,24 @@ export default async function ShoppingListPage() {
           </div>
         </div>
       )}
+
+      <Link
+        href="/shopping-list/spending"
+        className="mt-6 flex items-center justify-between gap-3 rounded-xl border border-dashed border-brand/40 bg-brand/5 p-4 transition-colors hover:bg-brand/10 print:hidden"
+      >
+        <div className="flex items-center gap-3">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-brand/20 bg-surface text-brand shadow-sm">
+            <Receipt className="h-[18px] w-[18px]" />
+          </span>
+          <div>
+            <p className="text-sm font-medium">Spending &amp; receipts</p>
+            <p className="text-xs text-muted">
+              Done shopping? Scan the receipt to track what you spent.
+            </p>
+          </div>
+        </div>
+        <ArrowRight className="h-4 w-4 shrink-0 text-muted" />
+      </Link>
     </div>
   );
 }

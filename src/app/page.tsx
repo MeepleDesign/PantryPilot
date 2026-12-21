@@ -119,14 +119,14 @@ const PRIMARY_CTA =
 export default function LandingPage() {
   return (
     <div className="min-h-screen overflow-x-hidden">
-      <header className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-5 md:px-8">
-        <div className="flex items-center gap-2.5">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand text-brand-foreground shadow-sm">
+      <header className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-5 md:px-8">
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand text-brand-foreground shadow-sm">
             <BrandMark className="h-7 w-7" />
           </span>
           <span className="font-semibold tracking-tight">PantryNavigator</span>
         </div>
-        <nav className="flex items-center gap-1 text-sm sm:gap-2">
+        <nav className="flex shrink-0 items-center gap-1 whitespace-nowrap text-sm sm:gap-2">
           <a href="#how-it-works" className="hidden rounded-lg px-3 py-2 text-muted hover:text-foreground md:block">
             How it works
           </a>
@@ -136,12 +136,12 @@ export default function LandingPage() {
           <a href="#pricing" className="hidden rounded-lg px-3 py-2 text-muted hover:text-foreground md:block">
             Pricing
           </a>
-          <Link href="/login" className="rounded-lg px-3 py-2 font-medium hover:bg-surface">
+          <Link href="/login" className="rounded-lg px-2 py-2 font-medium hover:bg-surface sm:px-3">
             Sign in
           </Link>
           <LinkButton
             href="/login?mode=signup"
-            className="rounded-lg bg-brand px-4 py-2 font-medium text-brand-foreground shadow-sm hover:bg-brand-dark"
+            className="rounded-lg bg-brand px-3 py-2 font-medium text-brand-foreground shadow-sm hover:bg-brand-dark"
           >
             Get started
           </LinkButton>

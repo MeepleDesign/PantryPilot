@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Sparkles } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentHousehold } from "@/lib/current-household";
+import { PageHeader } from "@/components/page-header";
 import { RecipeBrowser } from "@/components/recipe-views";
 import { RecipeViewTabs } from "@/components/recipe-view-tabs";
 import { EmptyState } from "@/components/empty-state";
@@ -86,17 +87,15 @@ export default async function RecipeSuggestionsPage({
 
   return (
     <div>
-      <div className="mb-6">
-        <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
-          <Sparkles className="h-5 w-5 text-brand" />
-          Recipe Suggestions
-        </h1>
-        <p className="text-sm text-muted">
-          {mode === "useup"
+      <PageHeader
+        icon={Sparkles}
+        title="Recipe suggestions"
+        description={
+          mode === "useup"
             ? "Recipes that use ingredients close to their best-before date."
-            : "Recipes you can mostly make from what's already in your pantry."}
-        </p>
-      </div>
+            : "Recipes you can mostly make from what's already in your pantry."
+        }
+      />
 
       <RecipeViewTabs active="suggestions" />
 

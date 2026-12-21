@@ -13,7 +13,7 @@ export default async function ProfilePage() {
 
   return (
     <div className="mx-auto max-w-xl space-y-8">
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-8">
         <AvatarUpload
           userId={profile.user_id}
           avatarUrl={profile.avatar_url}

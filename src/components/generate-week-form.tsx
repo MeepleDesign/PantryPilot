@@ -117,7 +117,7 @@ export function GenerateWeekForm({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="mb-4 flex items-center gap-1.5 text-sm font-medium text-brand hover:text-brand-dark"
+        className="mb-4 flex w-full items-center justify-center gap-2 rounded-lg border border-brand/30 bg-brand/10 px-4 py-2 text-sm font-medium text-brand-dark transition-colors hover:bg-brand/15 sm:w-auto"
       >
         <Sparkles className="h-4 w-4" />
         Generate this week

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Trash2 } from "lucide-react";
+import { PageHeader } from "@/components/page-header";
 import { getCurrentHousehold } from "@/lib/current-household";
 import { createClient } from "@/lib/supabase/server";
 import { EmptyState } from "@/components/empty-state";
@@ -37,16 +38,17 @@ export default async function WasteTrackerPage() {
       <Link href="/pantry" className="text-sm text-muted hover:text-foreground">
         ← Pantry
       </Link>
-      <h1 className="mb-1 mt-3 flex items-center gap-2 text-2xl font-semibold tracking-tight">
-        <Trash2 className="h-6 w-6 text-danger" />
-        Food waste
-      </h1>
-      <p className="mb-6 text-sm text-muted">Based on items you&apos;ve marked as wasted when removing them from the pantry.</p>
+      <PageHeader
+        className="mt-3"
+        icon={Trash2}
+        title="Food waste"
+        description="Based on items you've marked as wasted when removing them from the pantry."
+      />
 
       <div className="mb-6 grid grid-cols-2 gap-4">
         <div className="rounded-xl border border-border bg-surface p-4 shadow-sm text-center">
           <p className="text-3xl font-semibold tracking-tight">{thisMonth.length}</p>
-          <p className="text-xs text-muted">items wasted this month</p>
+          <p className="text-xs text-muted">item{thisMonth.length === 1 ? "" : "s"} wasted this month</p>
         </div>
         <div className="rounded-xl border border-border bg-surface p-4 shadow-sm text-center">
           <p className="text-3xl font-semibold tracking-tight">{(wasteRows ?? []).length}</p>

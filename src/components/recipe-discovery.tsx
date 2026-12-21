@@ -80,8 +80,8 @@ export function RecipeDiscovery({
 
   return (
     <div>
-      <div className="mb-2 flex flex-wrap gap-3">
-        <div className="relative min-w-0 flex-1 sm:w-56 sm:flex-none">
+      <div className="mb-4 flex flex-wrap gap-2">
+        <div className="relative min-w-0 flex-1 sm:basis-full">
           <Search
             aria-hidden
             className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
@@ -118,7 +118,7 @@ export function RecipeDiscovery({
             value={cuisine}
             onChange={(e) => setCuisine(e.target.value)}
             aria-label="Cuisine"
-            className="min-w-0 rounded-lg border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-brand"
+            className="min-w-0 flex-1 rounded-lg border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-brand"
           >
             <option value="">All cuisines</option>
             {cuisines.map((c) => (
@@ -131,7 +131,7 @@ export function RecipeDiscovery({
             value={tag}
             onChange={(e) => setTag(e.target.value)}
             aria-label="Tag"
-            className="min-w-0 rounded-lg border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-brand"
+            className="min-w-0 flex-1 rounded-lg border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-brand"
           >
             <option value="">All tags</option>
             {tags.map((t) => (
@@ -144,7 +144,7 @@ export function RecipeDiscovery({
             value={course}
             onChange={(e) => setCourse(e.target.value)}
             aria-label="Course"
-            className="min-w-0 rounded-lg border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-brand"
+            className="min-w-0 flex-1 rounded-lg border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-brand"
           >
             <option value="">All courses</option>
             {COURSES.map((c) => (
@@ -157,7 +157,7 @@ export function RecipeDiscovery({
             value={minRating}
             onChange={(e) => setMinRating(e.target.value)}
             aria-label="Minimum rating"
-            className="min-w-0 rounded-lg border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-brand"
+            className="min-w-0 flex-1 rounded-lg border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-brand"
           >
             <option value="">Any rating</option>
             <option value="4">★★★★ & up</option>
@@ -165,7 +165,7 @@ export function RecipeDiscovery({
             <option value="2">★★ & up</option>
             <option value="1">★ & up</option>
           </select>
-          <label className="col-span-2 flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-2 text-sm">
+          <label className="col-span-2 flex cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg border border-border bg-surface px-3 py-2 text-sm transition-colors has-checked:border-brand/40 has-checked:bg-brand/10 has-checked:text-brand-dark">
             <input
               type="checkbox"
               checked={readyOnly}
@@ -187,12 +187,6 @@ export function RecipeDiscovery({
         </div>
       </div>
 
-      <p className="mb-4 text-xs text-muted">
-        {visibleRecipes.length === recipes.length
-          ? `${recipes.length} recipe${recipes.length === 1 ? "" : "s"}`
-          : `${visibleRecipes.length} of ${recipes.length} recipes`}
-      </p>
-
       {!visibleRecipes.length ? (
         <div className="rounded-xl border border-dashed border-border">
           <EmptyState
@@ -212,7 +206,12 @@ export function RecipeDiscovery({
           />
         </div>
       ) : (
-        <RecipeBrowser recipes={visibleRecipes} ratings={ratingsByRecipe} pantryMatch={pantryMatch} />
+        <RecipeBrowser
+          recipes={visibleRecipes}
+          ratings={ratingsByRecipe}
+          pantryMatch={pantryMatch}
+          totalCount={recipes.length}
+        />
       )}
     </div>
   );

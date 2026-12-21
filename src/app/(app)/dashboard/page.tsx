@@ -9,6 +9,7 @@ import {
   Trash2,
   Receipt,
   Archive,
+  Check,
 } from "lucide-react";
 import { getCurrentHousehold } from "@/lib/current-household";
 import { createClient } from "@/lib/supabase/server";
@@ -23,7 +24,7 @@ import { WelcomeCard } from "@/components/welcome-card";
 import { ProNudgeBanner } from "@/components/pro-nudge-banner";
 import { getKeyIngredientStatuses } from "@/lib/actions/key-ingredients";
 import { todayIsoForRegion } from "@/lib/local-date";
-import type { MealBatch, MealPlanEntry, PantryItem } from "@/lib/types";
+import { MEAL_SLOT_ORDER, type MealBatch, type MealPlanEntry, type PantryItem } from "@/lib/types";
 
 export default async function DashboardPage() {
   const { profile, household } = await getCurrentHousehold();
@@ -66,6 +67,7 @@ export default async function DashboardPage() {
         "*, recipes(name), batch:meal_batches!meal_plan_entries_batch_id_fkey(recipe_name)",
       )
       .eq("household_id", household.id)
+      .is("side_of", null)
       .gt("plan_date", today)
       .lte("plan_date", weekAhead.toISOString().slice(0, 10))
       .order("plan_date")
@@ -116,7 +118,18 @@ export default async function DashboardPage() {
   const keyIngredientAlerts = keyIngredients.filter((k) => k.status !== "ok");
 
   const hasPlannedMeals = Boolean(todayMeals.data?.length || upcomingMeals.data?.length);
-  const todayMeal = (todayMeals.data as MealPlanEntry[] | null)?.[0];
+  // Mains in the order they're eaten, each followed by its sides.
+  const todayEntries = (todayMeals.data as MealPlanEntry[] | null) ?? [];
+  const todayMains = todayEntries
+    .filter((m) => !m.side_of)
+    .sort(
+      (a, b) => MEAL_SLOT_ORDER.indexOf(a.meal_slot) - MEAL_SLOT_ORDER.indexOf(b.meal_slot),
+    );
+  const todayOrdered = todayMains.flatMap((m) => [
+    m,
+    ...todayEntries.filter((side) => side.side_of === m.id),
+  ]);
+  const todayMeal = todayMains.find((m) => !m.cooked) ?? todayMains[0];
   const useSoonCount = expiredItems.length + soonItems.length;
   const toBuyCount = shoppingItems.data?.length ?? 0;
   const hasQuickFacts =
@@ -184,7 +197,7 @@ export default async function DashboardPage() {
                 className="flex items-center gap-1 rounded-full border border-danger/30 bg-danger/10 px-2.5 py-1 text-xs font-medium text-danger backdrop-blur-sm transition-colors hover:bg-danger/20"
               >
                 {keyIngredientAlerts.length} key ingredient
-                {keyIngredientAlerts.length === 1 ? "" : "s"} need attention
+                {keyIngredientAlerts.length === 1 ? " needs" : "s need"} attention
               </Link>
             )}
           </div>
@@ -198,16 +211,56 @@ export default async function DashboardPage() {
 
       {!isPro(household) && <ProNudgeBanner householdId={household.id} />}
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      <div className="mb-4 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        <StatTile
+          href="/shopping-list"
+          icon={ShoppingCart}
+          title="Shopping list"
+          value={toBuyCount}
+          label={toBuyCount === 0 ? "nothing to buy" : `item${toBuyCount === 1 ? "" : "s"} to buy`}
+        />
+        <StatTile
+          href="/pantry"
+          icon={Archive}
+          title="Pantry"
+          value={allPantryItems.length}
+          label={`item${allPantryItems.length === 1 ? "" : "s"} tracked`}
+        />
+        <StatTile
+          href="/shopping-list/spending"
+          icon={Receipt}
+          title="Spending"
+          value={formatMoney(spentThisMonth, household.region)}
+          label="this month"
+        />
+        <StatTile
+          href="/pantry/waste"
+          icon={Trash2}
+          title="Food waste"
+          value={wastedThisMonth}
+          label={`item${wastedThisMonth === 1 ? "" : "s"} this month`}
+        />
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <Card title="Today's meals" href="/planner" icon={Utensils}>
-          {todayMeals.data?.length ? (
+          {todayOrdered.length ? (
             <ul className="space-y-1 text-sm">
-              {(todayMeals.data as MealPlanEntry[]).map((m) => (
+              {todayOrdered.map((m) => (
                 <li key={m.id} className="flex items-center gap-2">
-                  <span className="rounded-full bg-brand/10 px-2 py-0.5 text-[11px] font-medium capitalize text-brand-dark">
-                    {m.meal_slot}
+                  <span
+                    className={`w-[4.5rem] shrink-0 rounded-full px-2 py-0.5 text-center text-[11px] font-medium capitalize ${
+                      m.side_of ? "bg-background text-muted" : "bg-brand/10 text-brand-dark"
+                    }`}
+                  >
+                    {m.side_of ? "Side" : m.meal_slot}
                   </span>
-                  <span className="min-w-0 truncate">{m.recipes?.name ?? m.batch?.recipe_name}</span>
+                  <span className={`min-w-0 truncate ${m.cooked ? "text-muted" : ""}`}>
+                    {m.recipes?.name ?? m.batch?.recipe_name}
+                  </span>
+                  {m.cooked && (
+                    <Check className="h-3.5 w-3.5 shrink-0 text-success" aria-label="Cooked" />
+                  )}
                 </li>
               ))}
             </ul>
@@ -227,7 +280,11 @@ export default async function DashboardPage() {
               {keyIngredientAlerts.slice(0, 5).map((k) => (
                 <li key={k.id} className="flex items-center justify-between gap-3">
                   <span className="min-w-0 truncate">{k.ingredient_name}</span>
-                  <span className="shrink-0 rounded-full bg-danger/10 px-2 py-0.5 text-xs font-medium capitalize text-danger">
+                  <span
+                    className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${
+                      k.status === "out" ? "bg-danger/10 text-danger" : "bg-warn/10 text-warn"
+                    }`}
+                  >
                     {k.status === "out" ? "Out" : k.status === "expiring" ? "Expiring" : "Running low"}
                   </span>
                 </li>
@@ -251,28 +308,6 @@ export default async function DashboardPage() {
             </ul>
           ) : (
             <EmptyState icon={AlertTriangle} title="Nothing expiring soon" compact />
-          )}
-        </Card>
-
-        <Card title="Shopping list" href="/shopping-list" icon={ShoppingCart}>
-          {shoppingItems.data?.length ? (
-            <BigStat
-              value={shoppingItems.data.length}
-              label={`item${shoppingItems.data.length === 1 ? "" : "s"} still to buy`}
-            />
-          ) : (
-            <EmptyState icon={ShoppingCart} title="Shopping list is clear" compact />
-          )}
-        </Card>
-
-        <Card title="Pantry" href="/pantry" icon={Archive}>
-          {allPantryItems.length > 0 ? (
-            <BigStat
-              value={allPantryItems.length}
-              label={`item${allPantryItems.length === 1 ? "" : "s"} tracked`}
-            />
-          ) : (
-            <EmptyState icon={Archive} title="Your pantry is empty" body="Add what you have to get started." compact />
           )}
         </Card>
 
@@ -308,35 +343,40 @@ export default async function DashboardPage() {
           )}
         </Card>
 
-        <Card title="Food waste" href="/pantry/waste" icon={Trash2}>
-          {wastedThisMonth > 0 ? (
-            <BigStat
-              value={wastedThisMonth}
-              label={`item${wastedThisMonth === 1 ? "" : "s"} wasted this month`}
-            />
-          ) : (
-            <EmptyState icon={Trash2} title="No waste logged this month" compact />
-          )}
-        </Card>
-
-        <Card title="Spending" href="/shopping-list/spending" icon={Receipt}>
-          {spentThisMonth > 0 ? (
-            <BigStat value={formatMoney(spentThisMonth, household.region)} label="spent this month" />
-          ) : (
-            <EmptyState icon={Receipt} title="No spend tracked this month" body="Scan a receipt to start." compact />
-          )}
-        </Card>
       </div>
     </div>
   );
 }
 
-function BigStat({ value, label }: { value: React.ReactNode; label: string }) {
+/** Single-number summary; the whole tile links to the page behind it. */
+function StatTile({
+  href,
+  icon: Icon,
+  title,
+  value,
+  label,
+}: {
+  href: string;
+  icon: typeof Utensils;
+  title: string;
+  value: React.ReactNode;
+  label: string;
+}) {
   return (
-    <p className="flex items-baseline gap-2">
-      <span className="text-3xl font-semibold tracking-tight tabular-nums">{value}</span>
-      <span className="text-sm text-muted">{label}</span>
-    </p>
+    <Link
+      href={href}
+      className="group rounded-xl border border-border bg-surface p-4 shadow-sm transition hover:border-brand/40 hover:shadow-md"
+    >
+      <span className="flex items-center gap-1.5 text-sm font-medium text-muted">
+        <Icon className="h-4 w-4 shrink-0 text-brand" />
+        <span className="min-w-0 truncate">{title}</span>
+        <ChevronRight className="ml-auto h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5" />
+      </span>
+      <span className="mt-2 block text-2xl font-semibold tracking-tight tabular-nums sm:text-3xl">
+        {value}
+      </span>
+      <span className="block text-xs text-muted">{label}</span>
+    </Link>
   );
 }
 

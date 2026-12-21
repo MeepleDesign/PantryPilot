@@ -307,8 +307,7 @@ export function PantryItemRow({
           </p>
           <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-muted">
             <span>
-              {item.quantity} {item.unit ?? ""} ·{" "}
-              <span className="capitalize">{item.storage_location}</span>
+              {item.quantity} {item.unit ?? ""}
             </span>
             {item.expiry_date && (
               <span

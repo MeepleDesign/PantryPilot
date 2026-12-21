@@ -35,8 +35,15 @@ export function AccountMenu({
     function handleClick(e: MouseEvent) {
       if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
     }
+    function handleKey(e: KeyboardEvent) {
+      if (e.key === "Escape") setOpen(false);
+    }
     document.addEventListener("mousedown", handleClick);
-    return () => document.removeEventListener("mousedown", handleClick);
+    document.addEventListener("keydown", handleKey);
+    return () => {
+      document.removeEventListener("mousedown", handleClick);
+      document.removeEventListener("keydown", handleKey);
+    };
   }, []);
 
   return (
@@ -46,6 +53,7 @@ export function AccountMenu({
         onClick={() => setOpen((o) => !o)}
         className="relative flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-brand text-sm font-semibold text-brand-foreground shadow-sm transition-opacity hover:opacity-90"
         aria-label="Account menu"
+        aria-expanded={open}
         style={{ background: avatarEmoji ? getAvatarBackgroundCss(avatarBg) : undefined }}
       >
         {avatarUrl ? (
