@@ -35,6 +35,7 @@ export function AdminReportsList({ reports }: { reports: AdminReportRow[] }) {
 
 function ReportRow({ report }: { report: AdminReportRow }) {
   const [pending, startTransition] = useTransition();
+  const [dismissing, startDismissing] = useTransition();
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm">
@@ -48,7 +49,7 @@ function ReportRow({ report }: { report: AdminReportRow }) {
       </div>
       <div className="flex shrink-0 gap-3 text-xs">
         <button
-          disabled={pending}
+          disabled={pending || dismissing}
           onClick={() => startTransition(() => adminUnshareRecipe(report.recipeId))}
           className="flex items-center gap-1.5 rounded-lg bg-danger px-3 py-1.5 font-medium text-danger-foreground disabled:cursor-wait disabled:opacity-60"
         >
@@ -56,10 +57,11 @@ function ReportRow({ report }: { report: AdminReportRow }) {
           Unshare recipe
         </button>
         <button
-          disabled={pending}
-          onClick={() => startTransition(() => adminDismissReport(report.id))}
-          className="rounded-lg border border-border px-3 py-1.5 font-medium disabled:cursor-wait disabled:opacity-60"
+          disabled={pending || dismissing}
+          onClick={() => startDismissing(() => adminDismissReport(report.id))}
+          className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 font-medium disabled:cursor-wait disabled:opacity-60"
         >
+          {dismissing && <Spinner className="h-3.5 w-3.5" />}
           Dismiss
         </button>
       </div>

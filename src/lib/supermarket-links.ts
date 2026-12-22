@@ -68,3 +68,19 @@ export function buildSupermarketSearchUrl(
   const query = name ? `${name} ${itemName}` : itemName;
   return `https://www.google.com/search?q=${encodeURIComponent(query)}`;
 }
+
+export type UsualProduct = { name: string; url: string | null };
+
+/** Usual products are kept per supermarket, since links and own brands differ. */
+export function usualProductStore(supermarketName: string | null | undefined): string {
+  return (supermarketName ?? "").trim().toLowerCase();
+}
+
+/** The saved product page if there is one, otherwise a search for the usual product or item. */
+export function buildItemUrl(
+  supermarketName: string | null | undefined,
+  itemName: string,
+  usual?: UsualProduct | null,
+): string {
+  return usual?.url ?? buildSupermarketSearchUrl(supermarketName, usual?.name ?? itemName);
+}

@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { addMealPlanEntry } from "@/lib/actions/planner";
+import { useToast } from "@/components/toast";
 import { Spinner } from "@/components/spinner";
 import {
   isMulticookerRecipe,
@@ -29,6 +30,7 @@ export function AddToPlanForm({
   cookingMachine?: string;
 }) {
   const [pending, startTransition] = useTransition();
+  const showToast = useToast();
   const [servings, setServings] = useState(DEFAULT_SERVINGS);
   const maxServings = maxServingsForMachine(cookingMachine);
   const overCapacity =
@@ -36,34 +38,39 @@ export function AddToPlanForm({
 
   return (
     <form
-      className="flex flex-wrap items-end gap-2 rounded-xl border border-border bg-surface p-3 shadow-sm"
+      className="flex flex-wrap items-end gap-2"
       action={(formData) => {
         startTransition(async () => {
-          await addMealPlanEntry({
-            recipe_id: recipeId,
-            plan_date: String(formData.get("plan_date")),
-            meal_slot: String(formData.get("meal_slot")) as MealSlot,
-            batch_multiplier: servings / (baseServings || 1),
-          });
+          try {
+            await addMealPlanEntry({
+              recipe_id: recipeId,
+              plan_date: String(formData.get("plan_date")),
+              meal_slot: String(formData.get("meal_slot")) as MealSlot,
+              batch_multiplier: servings / (baseServings || 1),
+            });
+            showToast("Added to your plan");
+          } catch {
+            showToast("Couldn't add to your plan. Try again.", "error");
+          }
         });
       }}
     >
-      <label className="text-xs">
+      <label className="min-w-0 basis-full text-xs sm:flex-1 sm:basis-0">
         <span className="mb-1 block text-muted">Date</span>
         <input
           type="date"
           name="plan_date"
           defaultValue={todayIso()}
           required
-          className="rounded-lg border border-border bg-background px-2 py-1.5 text-sm"
+          className="w-full min-w-0 rounded-lg border border-border bg-background px-2 py-1.5 text-sm"
         />
       </label>
-      <label className="text-xs">
+      <label className="min-w-0 flex-1 text-xs">
         <span className="mb-1 block text-muted">Meal</span>
         <select
           name="meal_slot"
           defaultValue="dinner"
-          className="rounded-lg border border-border bg-background px-2 py-1.5 text-sm"
+          className="w-full min-w-0 rounded-lg border border-border bg-background px-2 py-1.5 text-sm"
         >
           <option value="breakfast">Breakfast</option>
           <option value="lunch">Lunch</option>
@@ -71,12 +78,12 @@ export function AddToPlanForm({
           <option value="snack">Snack</option>
         </select>
       </label>
-      <label className="text-xs">
+      <label className="min-w-0 flex-1 text-xs">
         <span className="mb-1 block text-muted">Servings</span>
         <select
           value={servings}
           onChange={(e) => setServings(Number(e.target.value))}
-          className="rounded-lg border border-border bg-background px-2 py-1.5 text-sm"
+          className="w-full min-w-0 rounded-lg border border-border bg-background px-2 py-1.5 text-sm"
         >
           {SERVING_OPTIONS.map((s) => (
             <option key={s} value={s}>
@@ -88,7 +95,7 @@ export function AddToPlanForm({
       <button
         type="submit"
         disabled={pending}
-        className="flex items-center gap-2 rounded-lg bg-brand px-3 py-1.5 text-sm font-medium text-brand-foreground hover:bg-brand-dark disabled:cursor-wait disabled:opacity-60"
+        className="flex w-full items-center justify-center gap-2 rounded-lg border border-brand/30 bg-brand/10 px-3 py-2 text-sm font-medium text-brand-dark transition-colors hover:bg-brand/20 disabled:cursor-wait disabled:opacity-60"
       >
         {pending && <Spinner className="h-4 w-4" />}
         {pending ? "Adding…" : "Add to plan"}

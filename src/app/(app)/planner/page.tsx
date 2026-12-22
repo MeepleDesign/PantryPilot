@@ -7,7 +7,7 @@ import { QuickAddMealForm } from "@/components/quick-add-meal-form";
 import { GenerateWeekForm } from "@/components/generate-week-form";
 import { PROTEIN_TAGS } from "@/lib/taxonomies";
 import { todayIsoForRegion } from "@/lib/local-date";
-import type { MealPlanEntry, Region } from "@/lib/types";
+import { MEAL_SLOT_ORDER, type MealPlanEntry, type Region } from "@/lib/types";
 
 function dateRange(days: number, region: Region | null | undefined) {
   const todayStr = todayIsoForRegion(region);
@@ -90,7 +90,12 @@ export default async function PlannerPage() {
           const dayEntries = (entries as MealPlanEntry[] | null)?.filter(
             (e) => e.plan_date === date,
           );
-          const mains = (dayEntries ?? []).filter((e) => !e.side_of);
+          const mains = (dayEntries ?? [])
+            .filter((e) => !e.side_of)
+            .sort(
+              (a, b) =>
+                MEAL_SLOT_ORDER.indexOf(a.meal_slot) - MEAL_SLOT_ORDER.indexOf(b.meal_slot),
+            );
           const sidesByParent = new Map<string, MealPlanEntry[]>();
           for (const e of dayEntries ?? []) {
             if (!e.side_of) continue;

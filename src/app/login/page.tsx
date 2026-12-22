@@ -2,6 +2,7 @@ import { signIn, signUp } from "./actions";
 import Link from "next/link";
 import { BrandMark } from "@/components/brand-mark";
 import { GroceriesIllustration } from "@/components/illustrations";
+import { SubmitButton } from "@/components/submit-button";
 
 export default async function LoginPage({
   searchParams,
@@ -41,12 +42,9 @@ export default async function LoginPage({
             <form action={signIn} className="space-y-4">
               <Field label="Email" name="email" type="email" required />
               <Field label="Password" name="password" type="password" required />
-              <button
-                type="submit"
-                className="w-full rounded-lg bg-brand py-2.5 text-sm font-medium text-brand-foreground transition hover:bg-brand-dark"
-              >
+              <SubmitButton className="w-full justify-center gap-2 rounded-lg bg-brand py-2.5 text-sm font-medium text-brand-foreground transition hover:bg-brand-dark">
                 Sign in
-              </button>
+              </SubmitButton>
             </form>
           ) : (
             <form action={signUp} className="space-y-4">
@@ -65,12 +63,9 @@ export default async function LoginPage({
                 type="text"
                 placeholder="Leave blank to start a new household"
               />
-              <button
-                type="submit"
-                className="w-full rounded-lg bg-brand py-2.5 text-sm font-medium text-brand-foreground transition hover:bg-brand-dark"
-              >
+              <SubmitButton className="w-full justify-center gap-2 rounded-lg bg-brand py-2.5 text-sm font-medium text-brand-foreground transition hover:bg-brand-dark">
                 Create account
-              </button>
+              </SubmitButton>
             </form>
           )}
 

@@ -9,6 +9,8 @@ import {
   ShoppingListGroups,
   AddManualItemForm,
 } from "@/components/shopping-list-client";
+import { ShareListButton, ShopMode } from "@/components/shop-mode";
+import { usualProductStore, type UsualProduct } from "@/lib/supermarket-links";
 import { PrintButton } from "@/components/print-button";
 import { EmptyState } from "@/components/empty-state";
 import { normalizeIngredientName } from "@/lib/ingredient-name";
@@ -20,7 +22,7 @@ export default async function ShoppingListPage() {
   const supabase = await createClient();
   const unitSystem: UnitSystem = profile.units === "imperial" ? "imperial" : "metric";
 
-  const [{ data: items, error }, { data: priceRows }] = await Promise.all([
+  const [{ data: items, error }, { data: priceRows }, { data: usualRows }] = await Promise.all([
     supabase
       .from("shopping_list_items")
       .select("*")
@@ -30,6 +32,11 @@ export default async function ShoppingListPage() {
       .from("ingredient_prices")
       .select("ingredient_name, price, updated_at")
       .eq("household_id", household.id),
+    supabase
+      .from("usual_products")
+      .select("ingredient_key, product_name, product_url")
+      .eq("household_id", household.id)
+      .eq("supermarket", usualProductStore(household.default_supermarket)),
   ]);
   if (error) throw new Error(error.message);
 
@@ -39,6 +46,25 @@ export default async function ShoppingListPage() {
 
   const toBuy = items?.filter((i) => i.to_buy_qty > 0 || i.is_manual) ?? [];
   const covered = items?.filter((i) => i.to_buy_qty <= 0 && !i.is_manual) ?? [];
+
+  const priceById = Object.fromEntries(
+    toBuy.map((item) => [
+      item.id,
+      priceByName.get(normalizeIngredientName(item.ingredient_name)) ?? null,
+    ]),
+  );
+  const usualByKey = new Map<string, UsualProduct>(
+    (usualRows ?? []).map((u) => [
+      u.ingredient_key,
+      { name: u.product_name, url: u.product_url },
+    ]),
+  );
+  const usualById = Object.fromEntries(
+    toBuy.map((item) => [
+      item.id,
+      usualByKey.get(normalizeIngredientName(item.ingredient_name)) ?? null,
+    ]),
+  );
 
   const estimatedTotal = toBuy.reduce((sum, item) => {
     const known = priceByName.get(normalizeIngredientName(item.ingredient_name));
@@ -55,41 +81,36 @@ export default async function ShoppingListPage() {
         title="Shopping list"
         description={
           <>
-            For {household.default_supermarket ?? "your supermarket"}. Recalculate after changing
-            your meal plan
+            For {household.default_supermarket ?? "your supermarket"}, built from your meal plan
           </>
         }
         action={
           <div className="flex flex-wrap items-center gap-2 print:hidden">
-            <PrintButton label="Print" />
             <RegenerateButton />
+            <PrintButton label="Print" outlined />
             <ResetButton />
           </div>
         }
       />
 
-      <Link
-        href="/shopping-list/spending"
-        className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-dashed border-brand/40 bg-brand/5 p-4 transition-colors hover:bg-brand/10 print:hidden"
-      >
-        <div className="flex items-center gap-3">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-brand/20 bg-surface text-brand shadow-sm">
-          <Receipt className="h-[18px] w-[18px]" />
-        </span>
-          <div>
-            <p className="text-sm font-medium">Spending &amp; receipts</p>
-            <p className="text-xs text-muted">
-              Track what you&apos;ve actually spent at the till, separate from this list, by
-              scanning your receipts here.
-            </p>
-          </div>
-        </div>
-        <ArrowRight className="h-4 w-4 shrink-0 text-muted" />
-      </Link>
-
       <div className="mb-4 print:hidden">
         <AddManualItemForm unitSystem={unitSystem} />
       </div>
+
+      {toBuy.length > 0 && (
+        <div className="mb-4 flex gap-2 print:hidden">
+          <ShopMode
+            items={toBuy}
+            supermarketName={household.default_supermarket}
+            prices={priceById}
+            usuals={usualById}
+            // Null when the table isn't there yet: shop without the usual-product editor.
+            canSaveUsual={usualRows !== null}
+            region={household.region}
+          />
+          <ShareListButton items={toBuy} usuals={usualById} />
+        </div>
+      )}
 
       {estimatedCount > 0 && (
         <p className="mb-3 text-sm text-muted">
@@ -103,12 +124,8 @@ export default async function ShoppingListPage() {
           key={toBuy.map((i) => `${i.id}:${i.ticked ? 1 : 0}`).join(",")}
           items={toBuy}
           supermarketName={household.default_supermarket}
-          prices={Object.fromEntries(
-            toBuy.map((item) => [
-              item.id,
-              priceByName.get(normalizeIngredientName(item.ingredient_name)) ?? null,
-            ]),
-          )}
+          prices={priceById}
+          usuals={usualById}
           region={household.region}
         />
       ) : (
@@ -116,7 +133,7 @@ export default async function ShoppingListPage() {
           <EmptyState
             icon={ShoppingCart}
             title="Nothing to buy yet"
-            body="Plan some meals, then recalculate."
+            body="Plan some meals, then update the list."
           />
         </div>
       )}
@@ -139,6 +156,24 @@ export default async function ShoppingListPage() {
           </div>
         </div>
       )}
+
+      <Link
+        href="/shopping-list/spending"
+        className="mt-6 flex items-center justify-between gap-3 rounded-xl border border-dashed border-brand/40 bg-brand/5 p-4 transition-colors hover:bg-brand/10 print:hidden"
+      >
+        <div className="flex items-center gap-3">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-brand/20 bg-surface text-brand shadow-sm">
+            <Receipt className="h-[18px] w-[18px]" />
+          </span>
+          <div>
+            <p className="text-sm font-medium">Spending &amp; receipts</p>
+            <p className="text-xs text-muted">
+              Done shopping? Scan the receipt to track what you spent.
+            </p>
+          </div>
+        </div>
+        <ArrowRight className="h-4 w-4 shrink-0 text-muted" />
+      </Link>
     </div>
   );
 }

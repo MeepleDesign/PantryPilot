@@ -1,3 +1,4 @@
+import Form from "next/form";
 import Link from "next/link";
 import { Sparkles } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
@@ -9,6 +10,8 @@ import {
   getCommunityHouseholdNames,
   getCommunityImportCounts,
 } from "@/lib/community-data";
+import { withStockPhoto } from "@/lib/stock-recipe-photos";
+import { SubmitButton } from "@/components/submit-button";
 
 function buildHref(
   params: Record<string, string>,
@@ -65,7 +68,7 @@ export default async function CommunityRecipesPage({
     getCommunityImportCounts(originIds),
   ]);
 
-  let cards: CommunityRecipeCard[] = (shared ?? []).map((r) => {
+  let cards: CommunityRecipeCard[] = (shared ?? []).map(withStockPhoto).map((r) => {
     const originId = r.community_origin_id ?? r.id;
     return {
       id: r.id,
@@ -180,7 +183,7 @@ export default async function CommunityRecipesPage({
 
         <span className="mx-1 hidden h-5 w-px bg-border sm:block" />
 
-        <form className="flex shrink-0 items-center gap-2" method="get">
+        <Form action="/recipes/community" className="flex shrink-0 items-center gap-2">
           {sort !== "trending" && <input type="hidden" name="sort" value={sort} />}
           {cuisine && <input type="hidden" name="cuisine" value={cuisine} />}
           <select
@@ -204,13 +207,8 @@ export default async function CommunityRecipesPage({
             />
             Shared by me
           </label>
-          <button
-            type="submit"
-            className="rounded-full bg-brand px-3 py-1.5 text-xs font-medium text-brand-foreground hover:bg-brand-dark"
-          >
-            Apply
-          </button>
-        </form>
+          <SubmitButton className="gap-1.5 rounded-full bg-brand px-3 py-1.5 text-xs font-medium text-brand-foreground hover:bg-brand-dark">Apply</SubmitButton>
+        </Form>
       </div>
 
       <CommunityDiscovery recipes={cards} />

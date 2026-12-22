@@ -9,6 +9,7 @@ import { BatchCookOption, type AvailableBatch } from "@/components/batch-cook-op
 import { RecipePhotoPrompt } from "@/components/recipe-photo-prompt";
 import { CookModeView } from "@/components/cook-mode-view";
 import type { MealBatchStorage } from "@/lib/types";
+import { withStockPhoto } from "@/lib/stock-recipe-photos";
 
 function round(n: number) {
   return Math.round(n * 100) / 100;
@@ -48,11 +49,12 @@ export default async function CookViewPage({
   const overrideByRecipe = Object.fromEntries(
     (photoOverrides ?? []).map((p) => [p.recipe_id, p.image_url]),
   );
-  function applyPhotoOverride<T extends { recipe_id: string; recipes: { image_url: string | null; image_is_stock: boolean } | null }>(
+  function applyPhotoOverride<T extends { recipe_id: string; recipes: { name: string; image_url: string | null; image_is_stock: boolean } | null }>(
     entry: T,
   ): T {
     const override = overrideByRecipe[entry.recipe_id];
-    if (!override || !entry.recipes) return entry;
+    if (!entry.recipes) return entry;
+    if (!override) return { ...entry, recipes: withStockPhoto(entry.recipes) };
     return {
       ...entry,
       recipes: { ...entry.recipes, image_url: override, image_is_stock: false },

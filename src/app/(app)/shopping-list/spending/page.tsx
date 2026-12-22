@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Receipt } from "lucide-react";
+import { PageHeader } from "@/components/page-header";
 import { getCurrentHousehold } from "@/lib/current-household";
 import { createClient } from "@/lib/supabase/server";
 import { isPro } from "@/lib/plan";
@@ -61,16 +62,12 @@ export default async function SpendingPage() {
       <Link href="/shopping-list" className="text-sm text-muted hover:text-foreground">
         ← Shopping list
       </Link>
-      <h1 className="mb-1 mt-3 flex items-center gap-2 text-2xl font-semibold tracking-tight">
-        <Receipt className="h-6 w-6 text-brand" />
-        Spending
-      </h1>
-      <p className="mb-6 text-sm text-muted">
-        This tracks what you&apos;ve actually spent at the till — separate from your shopping list,
-        which is what you still need to buy. Scan a receipt or order confirmation below each time
-        you shop, and it&apos;ll total up your spend here and (optionally) add the items to your
-        pantry.
-      </p>
+      <PageHeader
+        className="mt-3"
+        icon={Receipt}
+        title="Spending"
+        description="What you've actually spent at the till. Scan a receipt after each shop to keep the total up to date and, if you like, add the items to your pantry."
+      />
 
       <div className="mb-6 grid grid-cols-2 gap-4">
         <div className="rounded-xl border border-border bg-surface p-4 text-center shadow-sm">

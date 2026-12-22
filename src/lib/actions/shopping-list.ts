@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentHousehold } from "@/lib/current-household";
 import { revalidatePath } from "next/cache";
 import { normaliseIngredient as normalise } from "@/lib/ingredient-match";
+import { usualProductStore } from "@/lib/supermarket-links";
 
 /**
  * Recalculate the shopping list from all not-yet-cooked meal plan entries,
@@ -139,7 +140,9 @@ export async function addManualShoppingItem(input: {
 /**
  * Toggle a shopping list item's ticked state. On a genuine false -> true
  * transition (actually marking something as bought), add its to-buy
- * quantity to a matching pantry item, or create a new one.
+ * quantity to a matching pantry item, or create a new one. Unticking takes
+ * the same quantity back out, so a mis-tap doesn't leave phantom stock (and
+ * ticking again doesn't count it twice).
  */
 export async function toggleShoppingItem(id: string, ticked: boolean) {
   const supabase = await createClient();
@@ -222,6 +225,95 @@ export async function toggleShoppingItem(id: string, ticked: boolean) {
     revalidatePath("/dashboard");
   }
 
+  if (!ticked && item.ticked && item.to_buy_qty > 0) {
+    const { data: pantryItems } = await supabase
+      .from("pantry_items")
+      .select("*")
+      .eq("household_id", household.id);
+    const match = (pantryItems ?? []).find(
+      (p) =>
+        normalise(p.ingredient_name) === normalise(item.ingredient_name) &&
+        normalise(p.unit ?? "") === normalise(item.unit ?? ""),
+    );
+
+    if (match) {
+      const before = Number(match.quantity);
+      const after = Math.max(0, before - Number(item.to_buy_qty));
+      // Remove the bare row that ticking created; keep one the user has filled in.
+      const isBareRow =
+        !match.expiry_date && !match.notes && match.storage_location === "cupboard";
+      const removed = after === 0 && isBareRow;
+
+      const { error: undoError } = removed
+        ? await supabase.from("pantry_items").delete().eq("id", match.id)
+        : await supabase
+            .from("pantry_items")
+            .update({ quantity: after, updated_at: new Date().toISOString() })
+            .eq("id", match.id);
+      if (undoError) throw new Error(undoError.message);
+
+      if (after !== before) {
+        await supabase.from("pantry_stock_history").insert({
+          household_id: household.id,
+          pantry_item_id: removed ? null : match.id,
+          ingredient_name: match.ingredient_name,
+          change_type: "correction",
+          quantity_delta: after - before,
+          unit: match.unit,
+          reason: "Unticked on shopping list",
+          created_by: auth.user?.id,
+        });
+      }
+      revalidatePath("/pantry");
+      revalidatePath("/dashboard");
+    }
+  }
+
+  revalidatePath("/shopping-list");
+}
+
+/**
+ * Remember which product this household buys for an ingredient at its current
+ * supermarket. An empty name forgets it.
+ */
+export async function saveUsualProduct(input: {
+  ingredient_name: string;
+  product_name: string;
+  product_url: string;
+}) {
+  const supabase = await createClient();
+  const { household } = await getCurrentHousehold();
+  const key = normalise(input.ingredient_name);
+  const supermarket = usualProductStore(household.default_supermarket);
+  const name = input.product_name.trim().slice(0, 200);
+  const url = input.product_url.trim();
+
+  if (!name) {
+    const { error } = await supabase
+      .from("usual_products")
+      .delete()
+      .eq("household_id", household.id)
+      .eq("supermarket", supermarket)
+      .eq("ingredient_key", key);
+    if (error) throw new Error(error.message);
+  } else {
+    // Other household members will open this link, so only allow web pages.
+    if (url && !(URL.canParse(url) && new URL(url).protocol === "https:")) {
+      throw new Error("The product link must start with https://");
+    }
+    const { error } = await supabase.from("usual_products").upsert(
+      {
+        household_id: household.id,
+        supermarket,
+        ingredient_key: key,
+        product_name: name,
+        product_url: url || null,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "household_id,supermarket,ingredient_key" },
+    );
+    if (error) throw new Error(error.message);
+  }
   revalidatePath("/shopping-list");
 }
 

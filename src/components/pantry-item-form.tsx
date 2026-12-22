@@ -158,6 +158,7 @@ export function PantryItemRow({
 }) {
   const [editing, setEditing] = useState(false);
   const [confirmingRemove, setConfirmingRemove] = useState(false);
+  const [removingAs, setRemovingAs] = useState<"used" | "wasted" | null>(null);
   const [adjustingQty, setAdjustingQty] = useState(false);
   const [qtyDraft, setQtyDraft] = useState("");
   const [pending, startTransition] = useTransition();
@@ -307,8 +308,7 @@ export function PantryItemRow({
           </p>
           <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-muted">
             <span>
-              {item.quantity} {item.unit ?? ""} ·{" "}
-              <span className="capitalize">{item.storage_location}</span>
+              {item.quantity} {item.unit ?? ""}
             </span>
             {item.expiry_date && (
               <span
@@ -370,8 +370,9 @@ export function PantryItemRow({
           <button
             type="submit"
             disabled={pending}
-            className="rounded-lg bg-brand px-2 py-1 text-xs font-medium text-brand-foreground disabled:cursor-wait disabled:opacity-60"
+            className="flex items-center gap-1 rounded-lg bg-brand px-2 py-1 text-xs font-medium text-brand-foreground disabled:cursor-wait disabled:opacity-60"
           >
+            {pending && <Spinner className="h-3 w-3" />}
             Save
           </button>
           <button
@@ -388,27 +389,31 @@ export function PantryItemRow({
           <button
             disabled={pending}
             onClick={() => {
+              setRemovingAs("used");
               startTransition(async () => {
                 await deletePantryItem(item.id, "used");
                 router.refresh();
                 setConfirmingRemove(false);
               });
             }}
-            className="rounded-lg border border-border px-2 py-1 font-medium hover:bg-background"
+            className="flex items-center gap-1 rounded-lg border border-border px-2 py-1 font-medium hover:bg-background disabled:cursor-wait disabled:opacity-60"
           >
+            {pending && removingAs === "used" && <Spinner className="h-3 w-3" />}
             Used it
           </button>
           <button
             disabled={pending}
             onClick={() => {
+              setRemovingAs("wasted");
               startTransition(async () => {
                 await deletePantryItem(item.id, "wasted");
                 router.refresh();
                 setConfirmingRemove(false);
               });
             }}
-            className="rounded-lg bg-danger/10 px-2 py-1 font-medium text-danger hover:bg-danger/20"
+            className="flex items-center gap-1 rounded-lg bg-danger/10 px-2 py-1 font-medium text-danger hover:bg-danger/20 disabled:cursor-wait disabled:opacity-60"
           >
+            {pending && removingAs === "wasted" && <Spinner className="h-3 w-3" />}
             Wasted it
           </button>
           <button

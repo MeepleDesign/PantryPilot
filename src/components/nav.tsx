@@ -47,7 +47,7 @@ export function Nav({
   return (
     <>
       {/* Desktop sidebar */}
-      <aside className="hidden w-60 flex-col border-r border-border bg-surface px-4 py-6 md:flex print:hidden">
+      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col overflow-y-auto border-r border-border bg-surface px-4 py-6 md:flex print:hidden">
         <div className="mb-8 flex items-center gap-2.5 px-2">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand text-brand-foreground shadow-sm">
             <BrandMark className="h-7 w-7" />
@@ -66,6 +66,7 @@ export function Nav({
               <Link
                 key={item.href}
                 href={item.href}
+                aria-current={active ? "page" : undefined}
                 className={`relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
                   active
                     ? "bg-brand/10 text-brand-dark before:absolute before:-left-1 before:top-1/2 before:h-5 before:w-1 before:-translate-y-1/2 before:rounded-full before:bg-brand"
@@ -95,6 +96,7 @@ export function Nav({
             <Link
               key={item.href}
               href={item.href}
+              aria-current={active ? "page" : undefined}
               className={`relative flex flex-1 flex-col items-center gap-0.5 py-2.5 text-[11px] font-medium transition-colors ${
                 active ? "text-brand-dark" : "text-muted"
               }`}

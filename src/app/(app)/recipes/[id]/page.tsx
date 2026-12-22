@@ -17,6 +17,7 @@ import { getCommunityRatings, getCommunityHouseholdNames } from "@/lib/community
 import { getKnownPrices } from "@/lib/actions/ingredient-prices";
 import { estimateRecipeCost } from "@/lib/recipe-cost";
 import { formatMoney } from "@/lib/currency";
+import { withStockPhoto } from "@/lib/stock-recipe-photos";
 
 export default async function RecipeDetailPage({ params }: PageProps<"/recipes/[id]">) {
   const { id } = await params;
@@ -40,7 +41,7 @@ export default async function RecipeDetailPage({ params }: PageProps<"/recipes/[
     .maybeSingle();
   const recipe = photoOverride
     ? { ...rawRecipe, image_url: photoOverride.image_url, image_is_stock: false }
-    : rawRecipe;
+    : withStockPhoto(rawRecipe);
 
   const ingredients = [...recipe.recipe_ingredients].sort(
     (a, b) => a.sort_order - b.sort_order,
@@ -80,7 +81,7 @@ export default async function RecipeDetailPage({ params }: PageProps<"/recipes/[
   }
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="mx-auto max-w-3xl lg:max-w-none">
       <div className="mb-1 flex items-center justify-between">
         <Link
           href="/recipes"
@@ -103,86 +104,105 @@ export default async function RecipeDetailPage({ params }: PageProps<"/recipes/[
         </div>
       </div>
 
-      {recipe.image_url && (
-        <div className="relative mt-3 h-64 w-full overflow-hidden rounded-xl border border-border sm:h-96">
-          <RecipeImage
-            src={recipe.image_url}
-            name={recipe.name}
-            fill
-            className="object-cover"
-            unoptimized
-            placeholderSize="md"
-          />
-          {recipe.image_is_stock && <StockPhotoBadge withLabel />}
+      <div className="mb-6 mt-3 grid gap-5 lg:grid-cols-2 lg:gap-8">
+        <div>
+          {recipe.image_url && (
+            <div className="relative h-64 w-full overflow-hidden rounded-xl border border-border sm:h-96 lg:h-full lg:min-h-96">
+              <RecipeImage
+                src={recipe.image_url}
+                name={recipe.name}
+                fill
+                className="object-cover"
+                unoptimized
+                placeholderSize="md"
+              />
+              {recipe.image_is_stock && <StockPhotoBadge withLabel />}
         </div>
       )}
       {!recipe.image_url && (
-        <div className="mt-3 h-36 w-full overflow-hidden rounded-xl border border-border sm:h-44 print:hidden">
+        <div className="h-36 w-full overflow-hidden rounded-xl border border-border sm:h-44 lg:h-full lg:min-h-80 print:hidden">
           <RecipePlaceholder name={recipe.name} size="md" />
         </div>
       )}
-
-      <h1 className="mb-1 mt-3 text-2xl font-semibold tracking-tight">{recipe.name}</h1>
-      <p className="mb-2 text-sm text-muted">
-        {[recipe.cuisine, ...(recipe.diet ?? []), recipe.protein_tag]
-          .filter((v, i, arr): v is string =>
-            Boolean(v) &&
-            arr.findIndex((x) => x?.toLowerCase() === v?.toLowerCase()) === i,
-          )
-          .join(" · ")}
-      </p>
-
-      <div className="mb-1">
-        {ratingCount > 0 ? (
-          <StaticStars value={avgRating} count={ratingCount} size="md" />
-        ) : (
-          <span className="text-xs text-muted">No ratings yet</span>
-        )}
-      </div>
-
-      {communityRating && communityRating.count > 0 && (
-        <p className="mb-2 text-xs text-muted">
-          Community rating: {communityRating.avg.toFixed(1)}★ ({communityRating.count})
-        </p>
-      )}
-
-      {sharedByName && (
-        <p className="mb-2 text-xs text-muted">Shared by {sharedByName}</p>
-      )}
-
-      <div className="mb-3 print:hidden">
-        <ShareRecipeControl
-          recipeId={id}
-          isOwner={isOwner}
-          isShared={recipe.is_shared}
-          hasImage={!!recipe.image_url}
-        />
-      </div>
-
-      {recipe.tags?.length > 0 && (
-        <div className="mb-4 flex flex-wrap gap-2">
-          {recipe.tags.map((tag: string) => (
-            <span
-              key={tag}
-              className="rounded-full bg-brand/10 px-3 py-1 text-xs font-medium text-brand-dark"
-            >
-              {tag}
-            </span>
-          ))}
         </div>
-      )}
 
-      {recipe.prep_note && (
-        <div className="mb-4 flex gap-2 rounded-xl border border-warn/40 bg-warn/10 px-4 py-3 text-sm">
-          <AlarmClock className="h-4 w-4 shrink-0 text-warn" />
-          <div>
-            <p className="font-medium text-warn">Prep ahead</p>
-            <p className="text-foreground">{recipe.prep_note}</p>
+        <div className="flex min-w-0 flex-col">
+          <h1 className="mb-1 text-2xl font-semibold tracking-tight text-balance lg:text-3xl">{recipe.name}</h1>
+          <p className="mb-2 text-sm text-muted">
+            {[recipe.cuisine, ...(recipe.diet ?? []), recipe.protein_tag]
+              .filter((v, i, arr): v is string =>
+                Boolean(v) &&
+                arr.findIndex((x) => x?.toLowerCase() === v?.toLowerCase()) === i,
+              )
+              .join(" · ")}
+          </p>
+
+          <div className="mb-1">
+            {ratingCount > 0 ? (
+              <StaticStars value={avgRating} count={ratingCount} size="md" />
+            ) : (
+              <span className="text-xs text-muted">No ratings yet</span>
+            )}
+          </div>
+
+          {communityRating && communityRating.count > 0 && (
+            <p className="mb-2 text-xs text-muted">
+              Community rating: {communityRating.avg.toFixed(1)}★ ({communityRating.count})
+            </p>
+          )}
+
+          {sharedByName && (
+            <p className="mb-2 text-xs text-muted">Shared by {sharedByName}</p>
+          )}
+
+          <div className="mb-3 print:hidden">
+            <ShareRecipeControl
+              recipeId={id}
+              isOwner={isOwner}
+              isShared={recipe.is_shared}
+              hasImage={!!recipe.image_url && !recipe.image_is_stock}
+            />
+          </div>
+
+          {recipe.tags?.length > 0 && (
+            <div className="mb-4 flex flex-wrap gap-2">
+              {recipe.tags.map((tag: string) => (
+                <span
+                  key={tag}
+                  className="rounded-full bg-brand/10 px-3 py-1 text-xs font-medium text-brand-dark"
+                >
+                  {tag}
+                </span>
+              ))}
+            </div>
+          )}
+
+          {recipe.prep_note && (
+            <div className="mb-4 flex gap-2 rounded-xl border border-warn/40 bg-warn/10 px-4 py-3 text-sm">
+              <AlarmClock className="h-4 w-4 shrink-0 text-warn" />
+              <div>
+                <p className="font-medium text-warn">Prep ahead</p>
+                <p className="text-foreground">{recipe.prep_note}</p>
+              </div>
+            </div>
+          )}
+
+          {recipe.description && <p className="mb-4 text-sm">{recipe.description}</p>}
+
+          <div className="mt-auto space-y-4 rounded-xl border border-border bg-surface p-4 shadow-sm print:hidden">
+            <CookNowButton recipeId={id} />
+            <AddToPlanForm
+              recipeId={id}
+              baseServings={recipe.servings}
+              tags={recipe.tags}
+              cookingMachine={household.cooking_machine}
+            />
+            <div className="border-t border-border pt-3">
+              <InteractiveStars recipeId={id} initialRating={myRating} />
+            </div>
           </div>
         </div>
-      )}
-
-      {recipe.description && <p className="mb-6 text-sm">{recipe.description}</p>}
+      </div>
 
       {(() => {
         const stats = [
@@ -204,20 +224,19 @@ export default async function RecipeDetailPage({ params }: PageProps<"/recipes/[
               }
             : null,
         ].filter((x) => x !== null);
-        const cols =
-          stats.length >= 4
-            ? "grid-cols-2 sm:grid-cols-4"
-            : stats.length === 3
-              ? "grid-cols-3"
-              : stats.length === 2
-                ? "grid-cols-2"
-                : "grid-cols-2 sm:grid-cols-4";
         return (
-          <div className={`mb-6 grid gap-3 ${cols}`}>
+          <dl className="mb-6 flex flex-wrap gap-px overflow-hidden rounded-xl border border-border bg-border shadow-sm">
             {stats.map((st) => (
-              <Stat key={st.label} icon={st.icon} label={st.label} value={st.value} />
+              <Stat
+                key={st.label}
+                icon={st.icon}
+                label={st.label}
+                value={st.value}
+                // Four wrap as 2 + 2 on phones; other counts fit three to a row.
+                className={stats.length === 4 ? "min-w-[40%]" : "min-w-[30%]"}
+              />
             ))}
-          </div>
+          </dl>
         );
       })()}
 
@@ -228,50 +247,37 @@ export default async function RecipeDetailPage({ params }: PageProps<"/recipes/[
         </p>
       )}
 
-      <div className="mb-8 space-y-3 rounded-2xl border border-brand/20 bg-brand/5 p-3 print:hidden">
-        <div className="rounded-xl border border-border bg-surface p-3 shadow-sm">
-          <InteractiveStars recipeId={id} initialRating={myRating} />
-        </div>
-
-        <CookNowButton recipeId={id} />
-
-        <AddToPlanForm
-          recipeId={id}
-          baseServings={recipe.servings}
-          tags={recipe.tags}
-          cookingMachine={household.cooking_machine}
-        />
-      </div>
-
-      <div className="mb-8">
-        <ScaledIngredients
-          ingredients={ingredients}
-          baseServings={recipe.servings}
-          tags={recipe.tags}
-          cookingMachine={household.cooking_machine}
-          pantryItems={pantryItems ?? []}
-        />
-      </div>
-
-      {recipe.method && (
+      <div className="grid lg:grid-cols-[2fr_3fr] lg:items-start lg:gap-8">
         <div className="mb-8">
-          <h2 className="mb-3 font-medium">Method</h2>
-          <ol className="space-y-3 rounded-xl border border-border bg-surface p-4 text-sm leading-relaxed shadow-sm">
-            {recipe.method
-              .split("\n")
-              .map((line: string) => line.replace(/^\d+\.\s*/, "").trim())
-              .filter(Boolean)
-              .map((step: string, i: number) => (
-                <li key={i} className="flex gap-3">
-                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand/10 text-xs font-semibold text-brand-dark">
-                    {i + 1}
-                  </span>
-                  <span>{step}</span>
-                </li>
-              ))}
-          </ol>
+          <ScaledIngredients
+            ingredients={ingredients}
+            baseServings={recipe.servings}
+            tags={recipe.tags}
+            cookingMachine={household.cooking_machine}
+            pantryItems={pantryItems ?? []}
+          />
         </div>
-      )}
+
+        {recipe.method && (
+          <div className="mb-8">
+            <h2 className="mb-3 font-medium">Method</h2>
+            <ol className="space-y-4 rounded-xl border border-border bg-surface p-4 text-[15px] leading-relaxed shadow-sm">
+              {recipe.method
+                .split("\n")
+                .map((line: string) => line.replace(/^\d+\.\s*/, "").trim())
+                .filter(Boolean)
+                .map((step: string, i: number) => (
+                  <li key={i} className="flex gap-3">
+                    <span className="flex mt-px h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand/10 text-xs font-semibold text-brand-dark">
+                      {i + 1}
+                    </span>
+                    <span>{step}</span>
+                  </li>
+                ))}
+            </ol>
+          </div>
+        )}
+      </div>
 
       {recipe.equipment && (
         <div className="mb-8 rounded-xl border border-border bg-surface p-4 shadow-sm">
@@ -303,16 +309,20 @@ function Stat({
   icon: Icon,
   label,
   value,
+  className,
 }: {
   icon: typeof Clock;
   label: string;
   value: string;
+  className: string;
 }) {
   return (
-    <div className="rounded-xl border border-border bg-surface p-3 text-center shadow-sm">
-      <Icon className="mx-auto mb-1 h-4 w-4 text-brand" strokeWidth={1.75} />
-      <p className="text-xs text-muted">{label}</p>
-      <p className="font-medium">{value}</p>
+    <div className={`flex-1 bg-surface px-3 py-3 text-center sm:min-w-0 ${className}`}>
+      <dt className="flex items-center justify-center gap-1.5 text-xs text-muted">
+        <Icon className="h-3.5 w-3.5 shrink-0 text-brand" />
+        {label}
+      </dt>
+      <dd className="mt-0.5 font-semibold tabular-nums">{value}</dd>
     </div>
   );
 }

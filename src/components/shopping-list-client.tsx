@@ -13,7 +13,8 @@ import {
 } from "@/lib/actions/shopping-list";
 import { Spinner } from "@/components/spinner";
 import { UnitSelect } from "@/components/unit-select";
-import { buildSupermarketSearchUrl, hasDirectSearch } from "@/lib/supermarket-links";
+import { buildItemUrl, hasDirectSearch, type UsualProduct } from "@/lib/supermarket-links";
+import { groupByAisle } from "@/lib/aisles";
 import { formatMoney } from "@/lib/currency";
 import type { UnitSystem } from "@/lib/units";
 import type { ShoppingListItem, Region } from "@/lib/types";
@@ -28,11 +29,11 @@ export function RegenerateButton() {
     >
       {pending ? <Spinner className="h-4 w-4" /> : <RefreshCw className="h-4 w-4" />}
       {pending ? (
-        "Recalculating…"
+        "Updating…"
       ) : (
         <>
-          <span className="sm:hidden">Recalculate</span>
-          <span className="hidden sm:inline">Recalculate from plan</span>
+          <span className="sm:hidden">Update</span>
+          <span className="hidden sm:inline">Update from plan</span>
         </>
       )}
     </button>
@@ -77,8 +78,7 @@ export function ResetButton() {
       className="flex items-center gap-2 whitespace-nowrap rounded-lg border border-border bg-surface px-3 py-2 text-sm font-medium text-danger shadow-sm transition-colors hover:bg-background sm:px-4"
     >
       <X className="h-4 w-4" />
-      <span className="sm:hidden">Reset</span>
-      <span className="hidden sm:inline">Reset list</span>
+      Reset
     </button>
   );
 }
@@ -89,8 +89,9 @@ export function ClearTickedButton() {
     <button
       disabled={pending}
       onClick={() => startTransition(() => clearTickedItems())}
-      className="text-sm font-medium text-muted hover:text-foreground"
+      className="flex items-center gap-1.5 text-sm font-medium text-muted hover:text-foreground disabled:cursor-wait disabled:opacity-60"
     >
+      {pending && <Spinner className="h-3.5 w-3.5" />}
       Clear ticked
     </button>
   );
@@ -100,21 +101,24 @@ export function ShoppingListRow({
   item,
   supermarketName,
   knownPrice,
+  usual,
   region,
   onTickedChange,
 }: {
   item: ShoppingListItem;
   supermarketName: string | null;
   knownPrice?: { price: number; updated_at: string } | null;
+  usual?: UsualProduct | null;
   region: Region;
   onTickedChange?: (id: string, ticked: boolean) => void;
 }) {
   const [pending, startTransition] = useTransition();
   const [ticked, setTicked] = useState(item.ticked);
+  const [removing, startRemoving] = useTransition();
 
   return (
     <label
-      className={`animate-fade-in-up flex items-center gap-3 px-4 py-3 text-sm transition-colors duration-200 ${
+      className={`animate-fade-in-up flex cursor-pointer items-center gap-3 px-4 py-3 text-sm transition-colors duration-200 hover:bg-background/60 ${
         ticked ? "bg-background/60" : ""
       }`}
     >
@@ -128,7 +132,7 @@ export function ShoppingListRow({
           onTickedChange?.(item.id, next);
           startTransition(() => toggleShoppingItem(item.id, next));
         }}
-        className="h-4 w-4 accent-brand transition-transform duration-150 active:scale-90"
+        className="h-5 w-5 shrink-0 accent-brand transition-transform duration-150 active:scale-90"
       />
       <span
         className={`flex-1 transition-all duration-300 ${
@@ -136,6 +140,7 @@ export function ShoppingListRow({
         }`}
       >
         {item.ingredient_name}
+        {usual && <span className="block text-xs text-muted">Usual: {usual.name}</span>}
       </span>
       <span className="tabular-nums text-muted">
         {item.to_buy_qty} {item.unit ?? ""}
@@ -149,18 +154,21 @@ export function ShoppingListRow({
         </span>
       )}
       <a
-        href={buildSupermarketSearchUrl(supermarketName, item.ingredient_name)}
+        href={buildItemUrl(supermarketName, item.ingredient_name, usual)}
         target="_blank"
         rel="noopener noreferrer"
         onClick={(e) => e.stopPropagation()}
         title={
-          hasDirectSearch(supermarketName)
+          usual?.url
+            ? `Open ${usual.name}`
+            : hasDirectSearch(supermarketName)
             ? `Search for this on ${supermarketName}`
             : supermarketName
               ? `No direct search for ${supermarketName} — opens a general web search instead`
               : "Search for this online"
         }
-        className="text-muted hover:text-brand print:hidden"
+        aria-label={`Search for ${item.ingredient_name} online`}
+        className="-m-1.5 rounded-md p-1.5 text-muted transition-colors hover:bg-brand/10 hover:text-brand print:hidden"
       >
         {hasDirectSearch(supermarketName) ? (
           <Search className="h-4 w-4" />
@@ -169,11 +177,12 @@ export function ShoppingListRow({
         )}
       </a>
       <button
-        disabled={pending}
-        onClick={() => startTransition(() => removeShoppingItem(item.id))}
-        className="text-muted hover:text-danger print:hidden"
+        disabled={pending || removing}
+        onClick={() => startRemoving(() => removeShoppingItem(item.id))}
+        aria-label={`Remove ${item.ingredient_name}`}
+        className="-m-1.5 rounded-md p-1.5 text-muted transition-colors hover:bg-danger/10 hover:text-danger print:hidden"
       >
-        <X className="h-4 w-4" />
+        {removing ? <Spinner className="h-4 w-4" /> : <X className="h-4 w-4" />}
       </button>
     </label>
   );
@@ -199,11 +208,13 @@ export function AddManualItemForm({ unitSystem }: { unitSystem: UnitSystem }) {
       <input
         name="ingredient_name"
         placeholder="Add an item…"
+        aria-label="Item name"
         required
         className="min-w-[140px] flex-1 rounded-lg border border-border bg-background px-2 py-1.5 text-sm"
       />
       <input
         name="quantity"
+        aria-label="Quantity"
         type="number"
         step="any"
         defaultValue={1}
@@ -218,8 +229,9 @@ export function AddManualItemForm({ unitSystem }: { unitSystem: UnitSystem }) {
       <button
         type="submit"
         disabled={pending}
-        className="rounded-lg bg-brand px-3 py-1.5 text-sm font-medium text-brand-foreground disabled:opacity-60"
+        className="flex items-center gap-1.5 rounded-lg bg-brand px-3 py-1.5 text-sm font-medium text-brand-foreground disabled:cursor-wait disabled:opacity-60"
       >
+        {pending && <Spinner className="h-3.5 w-3.5" />}
         Add
       </button>
     </form>
@@ -236,11 +248,13 @@ export function ShoppingListGroups({
   items,
   supermarketName,
   prices,
+  usuals,
   region,
 }: {
   items: ShoppingListItem[];
   supermarketName: string | null;
   prices: Record<string, KnownPrice | null>;
+  usuals: Record<string, UsualProduct | null>;
   region: Region;
 }) {
   const [tickedIds, setTickedIds] = useState(
@@ -262,6 +276,7 @@ export function ShoppingListGroups({
       item={{ ...item, ticked: tickedIds.has(item.id) }}
       supermarketName={supermarketName}
       knownPrice={prices[item.id] ?? null}
+      usual={usuals[item.id] ?? null}
       region={region}
       onTickedChange={onTickedChange}
     />
@@ -289,8 +304,15 @@ export function ShoppingListGroups({
       </div>
 
       {remaining.length > 0 ? (
-        <div className="mb-6 divide-y divide-border rounded-xl border border-border bg-surface shadow-sm">
-          {remaining.map(row)}
+        <div className="mb-6 overflow-hidden rounded-xl border border-border bg-surface shadow-sm">
+          {groupByAisle(remaining).map(({ aisle, items: aisleItems }) => (
+            <section key={aisle} aria-label={aisle} className="border-b border-border last:border-b-0">
+              <h2 className="bg-background/70 px-4 py-1.5 text-xs font-semibold text-muted">
+                {aisle}
+              </h2>
+              <div className="divide-y divide-border">{aisleItems.map(row)}</div>
+            </section>
+          ))}
         </div>
       ) : (
         <div className="mb-6 rounded-xl border border-dashed border-brand/40 bg-brand/5">

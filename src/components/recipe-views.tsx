@@ -82,17 +82,25 @@ export function RecipeBrowser({
   ratings,
   pantryMatch,
   expiringCounts,
+  totalCount = recipes.length,
 }: {
   recipes: Recipe[];
   ratings: Record<string, number[]>;
   pantryMatch?: Record<string, RecipeMatch>;
   expiringCounts?: Record<string, number>;
+  /** Size of the unfiltered set, for the "3 of 26 recipes" count. */
+  totalCount?: number;
 }) {
   const { view, setView } = useViewMode();
 
   return (
     <div>
-      <div className="mb-3 flex justify-end">
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <p className="text-sm text-muted" aria-live="polite">
+          {recipes.length === totalCount
+            ? `${totalCount} recipe${totalCount === 1 ? "" : "s"}`
+            : `${recipes.length} of ${totalCount} recipes`}
+        </p>
         <div className="flex items-center gap-1 rounded-lg border border-border bg-surface p-1">
           {VIEW_OPTIONS.map(({ mode, label, icon: Icon }) => (
             <button
@@ -100,6 +108,7 @@ export function RecipeBrowser({
               type="button"
               onClick={() => setView(mode)}
               aria-label={label}
+              aria-pressed={view === mode}
               title={label}
               className={`flex h-7 w-7 items-center justify-center rounded-md transition-colors ${
                 view === mode
@@ -300,7 +309,7 @@ function TilesView({
     size === "small"
       ? "grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5"
       : "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3";
-  const imgHeight = size === "small" ? "h-20" : "h-32";
+  const imgHeight = size === "small" ? "h-24" : "h-44";
   const padding = size === "small" ? "p-2.5" : "p-4";
 
   return (
@@ -326,12 +335,20 @@ function TilesView({
               {recipe.image_url && recipe.image_is_stock && <StockPhotoBadge />}
             </div>
             <div className={`flex flex-1 flex-col ${padding}`}>
-              <div className="mb-1 flex items-start justify-between gap-2">
-                <h3 className={`font-medium leading-snug ${size === "small" ? "text-sm" : ""}`}>
-                  {recipe.name}
-                </h3>
-                {size === "medium" && (
-                  <div className="flex shrink-0 flex-col items-end gap-1">
+              <h3 className={`mb-1 font-medium leading-snug ${size === "small" ? "text-sm" : ""}`}>
+                {recipe.name}
+              </h3>
+              {size === "medium" && (
+                <>
+                  <p className="mb-2 line-clamp-1 text-xs text-muted">
+                    {metaLine(recipe, [
+                      courseLabel(recipe),
+                      recipe.cuisine,
+                      ...(recipe.diet ?? []),
+                      ...(recipe.tags ?? []),
+                    ])}
+                  </p>
+                  <div className="mb-3 flex flex-wrap gap-1.5">
                     {recipe.protein_tag && (
                       <span className="rounded-full bg-brand/10 px-2 py-0.5 text-[11px] font-medium text-brand-dark">
                         {recipe.protein_tag}
@@ -340,17 +357,7 @@ function TilesView({
                     <PantryMatchBadge match={pantryMatch?.[recipe.id]} />
                     <UseItUpBadge count={expiringCounts?.[recipe.id]} />
                   </div>
-                )}
-              </div>
-              {size === "medium" && (
-                <p className="mb-3 text-xs text-muted">
-                  {metaLine(recipe, [
-                    courseLabel(recipe),
-                    recipe.cuisine,
-                    ...(recipe.diet ?? []),
-                    ...(recipe.tags ?? []),
-                  ])}
-                </p>
+                </>
               )}
               {r.length > 0 && (
                 <div className={size === "small" ? "mb-1" : "mb-2"}>

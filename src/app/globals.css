@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
 :root {
+  color-scheme: light;
   --background: #f7f7f4;
   --surface: #ffffff;
   --foreground: #1b1f1a;
@@ -36,6 +37,7 @@
 
 :root:not([data-theme="light"]) {
   @media (prefers-color-scheme: dark) {
+    color-scheme: dark;
     --background: #14171a;
     --surface: #1c2024;
     --foreground: #f2f3f0;
@@ -53,6 +55,7 @@
 }
 
 :root[data-theme="dark"] {
+  color-scheme: dark;
   --background: #14171a;
   --surface: #1c2024;
   --foreground: #f2f3f0;
@@ -157,6 +160,27 @@
   outline-offset: 1px;
 }
 
+/* One chevron for every dropdown, instead of each browser's own arrow.
+   Mid-grey stroke so it reads on both light and dark surfaces. */
+select:not([multiple]) {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237b8580' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.5rem center;
+  background-size: 1rem;
+  padding-right: 1.875rem;
+  text-overflow: ellipsis;
+}
+
+/* iOS zooms the page when a focused field is smaller than 16px. */
+@media (max-width: 767px) and (pointer: coarse) {
+  input:not([type="checkbox"], [type="radio"]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
 html {
   overflow-x: hidden;
 }
@@ -165,7 +189,9 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans), Arial, Helvetica, sans-serif;
-  overflow-x: hidden;
+  /* clip, not hidden: hidden makes body a scroll container, which stops the
+     sticky sidebar and top bar from sticking. */
+  overflow-x: clip;
   max-width: 100vw;
 }
 
@@ -181,7 +207,7 @@ body {
 }
 
 .animate-fade-in-up {
-  animation: fade-in-up 0.25s ease-out both;
+  animation: fade-in-up 0.25s ease-out backwards;
 }
 
 @keyframes toast-in {
@@ -199,10 +225,56 @@ body {
   animation: toast-in 0.2s ease-out both;
 }
 
+/* Creeps towards the end but never gets there: we don't know how long a page
+   will take. The short delay keeps it from flashing on instant navigations. */
+@keyframes nav-progress {
+  0% {
+    transform: scaleX(0);
+  }
+  20% {
+    transform: scaleX(0.45);
+  }
+  100% {
+    transform: scaleX(0.95);
+  }
+}
+
+.animate-nav-progress {
+  animation: nav-progress 8s cubic-bezier(0.1, 0.7, 0.3, 1) 0.08s both;
+}
+
+@keyframes nav-pulse {
+  from {
+    opacity: 0.75;
+  }
+  to {
+    opacity: 0.4;
+  }
+}
+
+/* The link whose page is loading (set by NavigationFeedback). */
+a[data-navigating] {
+  cursor: progress;
+  animation: nav-pulse 0.6s ease-in-out 0.08s infinite alternate;
+}
+
+/* Instant feedback on press, before any loading state can appear. */
+:where(a[href], button, [role="button"], summary):active:not(:disabled) {
+  opacity: 0.65;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-fade-in-up,
   .animate-toast-in {
     animation: none;
+  }
+  .animate-nav-progress {
+    animation: none;
+    transform: scaleX(0.6);
+  }
+  a[data-navigating] {
+    animation: none;
+    opacity: 0.6;
   }
 }
 
