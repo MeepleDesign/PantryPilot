@@ -13,7 +13,8 @@ import {
 } from "@/lib/actions/shopping-list";
 import { Spinner } from "@/components/spinner";
 import { UnitSelect } from "@/components/unit-select";
-import { buildSupermarketSearchUrl, hasDirectSearch } from "@/lib/supermarket-links";
+import { buildItemUrl, hasDirectSearch, type UsualProduct } from "@/lib/supermarket-links";
+import { groupByAisle } from "@/lib/aisles";
 import { formatMoney } from "@/lib/currency";
 import type { UnitSystem } from "@/lib/units";
 import type { ShoppingListItem, Region } from "@/lib/types";
@@ -100,12 +101,14 @@ export function ShoppingListRow({
   item,
   supermarketName,
   knownPrice,
+  usual,
   region,
   onTickedChange,
 }: {
   item: ShoppingListItem;
   supermarketName: string | null;
   knownPrice?: { price: number; updated_at: string } | null;
+  usual?: UsualProduct | null;
   region: Region;
   onTickedChange?: (id: string, ticked: boolean) => void;
 }) {
@@ -137,6 +140,7 @@ export function ShoppingListRow({
         }`}
       >
         {item.ingredient_name}
+        {usual && <span className="block text-xs text-muted">Usual: {usual.name}</span>}
       </span>
       <span className="tabular-nums text-muted">
         {item.to_buy_qty} {item.unit ?? ""}
@@ -150,12 +154,14 @@ export function ShoppingListRow({
         </span>
       )}
       <a
-        href={buildSupermarketSearchUrl(supermarketName, item.ingredient_name)}
+        href={buildItemUrl(supermarketName, item.ingredient_name, usual)}
         target="_blank"
         rel="noopener noreferrer"
         onClick={(e) => e.stopPropagation()}
         title={
-          hasDirectSearch(supermarketName)
+          usual?.url
+            ? `Open ${usual.name}`
+            : hasDirectSearch(supermarketName)
             ? `Search for this on ${supermarketName}`
             : supermarketName
               ? `No direct search for ${supermarketName} — opens a general web search instead`
@@ -242,11 +248,13 @@ export function ShoppingListGroups({
   items,
   supermarketName,
   prices,
+  usuals,
   region,
 }: {
   items: ShoppingListItem[];
   supermarketName: string | null;
   prices: Record<string, KnownPrice | null>;
+  usuals: Record<string, UsualProduct | null>;
   region: Region;
 }) {
   const [tickedIds, setTickedIds] = useState(
@@ -268,6 +276,7 @@ export function ShoppingListGroups({
       item={{ ...item, ticked: tickedIds.has(item.id) }}
       supermarketName={supermarketName}
       knownPrice={prices[item.id] ?? null}
+      usual={usuals[item.id] ?? null}
       region={region}
       onTickedChange={onTickedChange}
     />
@@ -295,8 +304,15 @@ export function ShoppingListGroups({
       </div>
 
       {remaining.length > 0 ? (
-        <div className="mb-6 divide-y divide-border rounded-xl border border-border bg-surface shadow-sm">
-          {remaining.map(row)}
+        <div className="mb-6 overflow-hidden rounded-xl border border-border bg-surface shadow-sm">
+          {groupByAisle(remaining).map(({ aisle, items: aisleItems }) => (
+            <section key={aisle} aria-label={aisle} className="border-b border-border last:border-b-0">
+              <h2 className="bg-background/70 px-4 py-1.5 text-xs font-semibold text-muted">
+                {aisle}
+              </h2>
+              <div className="divide-y divide-border">{aisleItems.map(row)}</div>
+            </section>
+          ))}
         </div>
       ) : (
         <div className="mb-6 rounded-xl border border-dashed border-brand/40 bg-brand/5">
