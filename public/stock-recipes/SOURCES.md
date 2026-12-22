@@ -16,7 +16,7 @@ Resized to at most 1000px and recompressed. "Type" is how Foodiesfeed labels the
 | chicken.jpg | AI-generated | https://www.foodiesfeed.com/free-food-photo/grilled-lemon-herb-chicken-with-fresh-rosemary |
 | cookies.jpg | AI-generated | https://www.foodiesfeed.com/free-food-photo/freshly-baked-peanut-butter-cookies-with-milk |
 | curry.jpg | AI-generated | https://www.foodiesfeed.com/free-food-photo/chickpea-coconut-curry |
-| fish.jpg | Photograph | https://www.foodiesfeed.com/free-food-photo/bourbon-glazed-salmon-close-up |
+| fish.jpg | Photograph | https://www.foodiesfeed.com/free-food-photo/bourbon-glazed-salmon-close-up (cropped) |
 | generic.jpg | AI-generated | https://www.foodiesfeed.com/free-food-photo/cozy-pasta-dinner-table-setting |
 | mediterranean.jpg | AI-generated | https://www.foodiesfeed.com/free-food-photo/creamy-hummus-with-fresh-vegetables-and-olives |
 | noodles.jpg | Photograph | https://www.foodiesfeed.com/free-food-photo/noodles-with-wooden-chopsticks |
@@ -33,3 +33,13 @@ Resized to at most 1000px and recompressed. "Type" is how Foodiesfeed labels the
 | tacos.jpg | AI-generated | https://www.foodiesfeed.com/free-food-photo/colorful-taco-platter-with-eggs-and-sides |
 | tofu.jpg | AI-generated | https://www.foodiesfeed.com/free-food-photo/soya-curry-with-rice |
 | vegetables.jpg | AI-generated | https://www.foodiesfeed.com/free-food-photo/vibrant-vegetable-rice-stir-fry-delight |
+| ../recipe-images/miso-noodle-soup.jpg | Photograph | https://www.foodiesfeed.com/free-food-photo/chili-noodle-soup-with-fresh-vegetables-on-top |
+| ../recipe-images/tofu-bibimbap.jpg | AI-generated | https://www.foodiesfeed.com/free-food-photo/korean-bibimbap-with-egg-sunny-side-up-close-up (cropped) |
+| ../recipe-images/potato-leek-soup.jpg | AI-generated | https://www.foodiesfeed.com/free-food-photo/creamy-parsnip-soup-with-fresh-herbs |
+| ../recipe-images/lentil-kofte.jpg | AI-generated | https://www.foodiesfeed.com/free-food-photo/delicious-falafel-with-hummus-and-pomegranate |
+| ../recipe-images/brazilian-moqueca.jpg | AI-generated | https://www.foodiesfeed.com/free-food-photo/healthy-vegan-curry-rice |
+| ../recipe-images/nasi-goreng.jpg | AI-generated | https://www.foodiesfeed.com/free-food-photo/egg-fried-rice |
+| ../recipe-images/vegetable-tagine.jpg | AI-generated | https://www.foodiesfeed.com/free-food-photo/chickpea-coconut-curry |
+| ../landing-hero.jpg | AI-generated | https://www.foodiesfeed.com/free-food-photo/healthy-salmon-bowl-with-fresh-vegetables |
+
+The other files in ../recipe-images are older and their source was not recorded.

@@ -14,6 +14,11 @@ import {
   Check,
   Minus,
   ArrowRight,
+  AlarmClock,
+  Carrot,
+  CookingPot,
+  ReceiptText,
+  type LucideIcon,
 } from "lucide-react";
 
 const STEPS: { title: string; body: string; image: string; alt: string }[] = [
@@ -37,24 +42,24 @@ const STEPS: { title: string; body: string; image: string; alt: string }[] = [
   },
 ];
 
-const BENEFITS: { emoji: string; title: string; body: string }[] = [
+const BENEFITS: { icon: LucideIcon; title: string; body: string }[] = [
   {
-    emoji: "🥕",
+    icon: Carrot,
     title: "Use what you've got",
     body: "Get recipe ideas built around your pantry — starting with whatever's about to turn.",
   },
   {
-    emoji: "⏰",
+    icon: AlarmClock,
     title: "Catch it before it expires",
     body: "Use-soon warnings mean fewer forgotten bags of spinach.",
   },
   {
-    emoji: "🍲",
+    icon: CookingPot,
     title: "Cook once, eat all week",
     body: "Freeze a batch, log the portions, and always know what's ready to reheat.",
   },
   {
-    emoji: "🧾",
+    icon: ReceiptText,
     title: "One shop, no repeats",
     body: "No more buying a third jar of cumin. The list knows what you've got.",
   },
@@ -151,15 +156,29 @@ export default function LandingPage() {
       {/* Hero: food photo + solid brand CTA block, then the real app below */}
       <section className="mx-auto max-w-6xl px-4 pt-2 md:px-8 md:pt-4">
         <div className="grid overflow-hidden rounded-2xl shadow-lg md:grid-cols-2">
-          <div className="relative aspect-[4/3] md:aspect-auto md:min-h-[26rem]">
+          <div className="relative aspect-[4/3] overflow-hidden bg-[#f1efeb] md:aspect-auto md:min-h-[30rem]">
             <Image
-              src="/recipe-images/vegetable-tagine.jpg"
-              alt="A colourful vegetable tagine ready to serve"
+              src="/landing-hero.jpg"
+              alt=""
               fill
               priority
               sizes="(min-width: 768px) 50vw, 100vw"
               className="object-cover"
             />
+            {/* Phone rising from the bottom edge, showing the real planner */}
+            <div className="absolute inset-x-0 inset-y-[9%] flex justify-center items-center-safe">
+              <div className="w-[46%] max-w-[15.5rem] shrink-0 overflow-hidden rounded-[1.75rem] border-[6px] border-[#1b1f1a] bg-[#1b1f1a] shadow-2xl md:w-[52%] md:rounded-[2.25rem] md:border-8">
+              <Image
+                src="/screenshots/planner-phone.png"
+                alt="PantryNavigator meal planner on a phone, showing the week's meals"
+                width={780}
+                height={1688}
+                priority
+                sizes="(min-width: 768px) 248px, 46vw"
+                className="h-auto w-full rounded-[1.4rem] md:rounded-[1.75rem]"
+              />
+            </div>
+            </div>
           </div>
           <div className="flex flex-col justify-center bg-brand px-6 py-10 text-brand-foreground md:px-12 md:py-14">
             <h1 className="text-4xl font-bold leading-[1.05] tracking-tight md:text-5xl lg:text-6xl">
@@ -249,8 +268,11 @@ export default function LandingPage() {
         <div className="grid gap-x-12 gap-y-10 sm:grid-cols-2">
           {BENEFITS.map((b) => (
             <div key={b.title} className="flex gap-4">
-              <span aria-hidden className="text-4xl leading-none">
-                {b.emoji}
+              <span
+                aria-hidden
+                className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-accent/15 text-accent"
+              >
+                <b.icon className="h-7 w-7" strokeWidth={1.75} />
               </span>
               <div>
                 <h3 className="text-xl font-semibold tracking-tight">{b.title}</h3>
