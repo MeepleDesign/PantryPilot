@@ -66,7 +66,7 @@ export type MealPlanEntry = {
   batch_id: string | null;
   batch_qty: number | null;
   recipes?: Recipe;
-  batch?: { recipe_name: string; portions_remaining: number } | null;
+  batch?: { recipe_name: string; recipe_id: string | null; portions_remaining: number } | null;
   sides?: MealPlanEntry[];
 };
 

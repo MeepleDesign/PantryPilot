@@ -55,16 +55,16 @@ export function QuickAddMealForm({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex w-full items-center gap-1.5 px-3 py-2.5 text-xs font-medium text-brand-dark transition-colors hover:bg-brand/5"
+        className="flex w-full items-center gap-1.5 px-4 pb-4 pt-2 text-sm font-medium text-brand-dark transition-colors hover:bg-brand/5"
       >
-        <Plus className="h-3.5 w-3.5" />
+        <Plus className="h-4 w-4" />
         Add meal
       </button>
     );
   }
 
   return (
-    <div className="animate-fade-in-up bg-background/50 px-3 py-2.5">
+    <div className="animate-fade-in-up px-4 pb-4 pt-2">
       <div className="mb-2 flex items-center justify-between gap-2">
         {batches.length > 0 ? (
         <div className="flex overflow-hidden rounded-lg border border-border bg-surface text-xs">

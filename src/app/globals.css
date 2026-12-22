@@ -2,7 +2,7 @@
 
 :root {
   color-scheme: light;
-  --background: #f7f7f4;
+  --background: #f8faf6;
   --surface: #ffffff;
   --foreground: #1b1f1a;
   --muted: #5d6862;
@@ -15,6 +15,13 @@
   --danger: #b42318;
   --danger-foreground: #ffffff;
   --success: #15803d;
+  /* Bold blocks and highlights. The deep pair follows the accent preset. */
+  --deep: #17432d;
+  --deep-soft: #275c42;
+  --sun: #ffc83d;
+  --sun-foreground: #12241a;
+  --sun-soft: #ffe7a6;
+  --peach: #ffd3c2;
 }
 
 @theme inline {
@@ -31,8 +38,27 @@
   --color-danger: var(--danger);
   --color-danger-foreground: var(--danger-foreground);
   --color-success: var(--success);
-  --font-sans: var(--font-geist-sans);
+  --color-deep: var(--deep);
+  --color-deep-soft: var(--deep-soft);
+  --color-sun: var(--sun);
+  --color-sun-foreground: var(--sun-foreground);
+  --color-sun-soft: var(--sun-soft);
+  --color-peach: var(--peach);
+  --font-sans: var(--font-figtree);
+  --font-display: var(--font-outfit);
   --font-mono: var(--font-geist-mono);
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+  --radius-2xl: 1.5rem;
+}
+
+@layer base {
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+  }
 }
 
 :root:not([data-theme="light"]) {
@@ -51,6 +77,8 @@
     --danger: #f87171;
     --danger-foreground: #1f0a0a;
     --success: #5bc98a;
+    --sun-soft: #40361a;
+    --peach: #45291f;
   }
 }
 
@@ -69,20 +97,28 @@
   --danger: #f87171;
   --danger-foreground: #1f0a0a;
   --success: #5bc98a;
+  --sun-soft: #40361a;
+  --peach: #45291f;
 }
 
 /* Accent presets — light mode (green is the default :root palette above) */
 :root[data-accent="blue"] {
+  --deep: #16385f;
+  --deep-soft: #265383;
   --brand: #2563a8;
   --brand-dark: #1d4f85;
   --accent: #d97a3f;
 }
 :root[data-accent="purple"] {
+  --deep: #3b2a5c;
+  --deep-soft: #54417c;
   --brand: #6d4fa0;
   --brand-dark: #553c80;
   --accent: #c99a30;
 }
 :root[data-accent="terracotta"] {
+  --deep: #6a2c0f;
+  --deep-soft: #87431f;
   --brand: #b2531f;
   --brand-dark: #8f4119;
   --accent: #2f7a4f;
@@ -128,6 +164,27 @@
   --accent: #4ca374;
 }
 
+/* Text, form fields and buttons inside a deep block. Redefining the tokens
+   means any component dropped in there recolours itself. */
+.on-deep {
+  color-scheme: dark;
+  --background: color-mix(in oklab, var(--deep) 82%, black);
+  --surface: var(--deep-soft);
+  --foreground: #ffffff;
+  --muted: color-mix(in oklab, white 76%, var(--deep));
+  --border: color-mix(in oklab, white 22%, var(--deep));
+  --brand: var(--sun);
+  --brand-dark: #ffd766;
+  --brand-foreground: var(--sun-foreground);
+  --accent: #ff9a6b;
+  --warn: #ffd08a;
+  --danger: #ffb3a7;
+  --danger-foreground: #3b0d06;
+  --success: #a9e5b5;
+  background-color: var(--deep);
+  color: var(--foreground);
+}
+
 /* Accent previews (Settings → Appearance). Each swatch card re-scopes the
    brand tokens to its own preset so it renders in that accent whatever the
    current one is. Values mirror the presets above. */
@@ -154,7 +211,6 @@
 :where(a, button, input, select, textarea, summary, label, [tabindex]):focus-visible {
   outline: 2px solid var(--brand);
   outline-offset: 2px;
-  border-radius: 0.375rem;
 }
 :where(input, select, textarea):focus-visible {
   outline-offset: 1px;

@@ -21,11 +21,11 @@ export function PageHeader({
   return (
     <div className={`mb-6 flex flex-wrap items-center justify-between gap-4 ${className ?? ""}`}>
       <div className="flex min-w-0 flex-1 basis-40 items-center gap-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand-dark">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand/10 text-brand-dark">
           <Icon className="h-5 w-5" />
         </span>
         <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+          <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
           {description && <p className="text-sm text-muted">{description}</p>}
         </div>
       </div>

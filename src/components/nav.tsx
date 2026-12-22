@@ -67,9 +67,9 @@ export function Nav({
                 key={item.href}
                 href={item.href}
                 aria-current={active ? "page" : undefined}
-                className={`relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                className={`relative flex items-center gap-3 rounded-full px-4 py-2.5 text-sm font-medium transition-colors ${
                   active
-                    ? "bg-brand/10 text-brand-dark before:absolute before:-left-1 before:top-1/2 before:h-5 before:w-1 before:-translate-y-1/2 before:rounded-full before:bg-brand"
+                    ? "bg-brand/15 text-brand-dark"
                     : "text-muted hover:bg-background hover:text-foreground"
                 }`}
               >
@@ -97,14 +97,14 @@ export function Nav({
               key={item.href}
               href={item.href}
               aria-current={active ? "page" : undefined}
-              className={`relative flex flex-1 flex-col items-center gap-0.5 py-2.5 text-[11px] font-medium transition-colors ${
+              className={`relative flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px] font-medium transition-colors ${
                 active ? "text-brand-dark" : "text-muted"
               }`}
             >
-              <span className="relative">
+              <span className={`relative rounded-full px-3.5 py-1 ${active ? "bg-brand/15" : ""}`}>
                 <Icon className="h-5 w-5" strokeWidth={active ? 2.25 : 2} />
                 {badge > 0 && (
-                  <span className="absolute -right-1.5 -top-1.5 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-danger text-[9px] font-semibold text-danger-foreground">
+                  <span className="absolute right-1.5 -top-0.5 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-danger text-[9px] font-semibold text-danger-foreground">
                     {badge > 9 ? "9+" : badge}
                   </span>
                 )}

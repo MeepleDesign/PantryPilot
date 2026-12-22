@@ -2,15 +2,27 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import {
+  Beef,
   Check,
   ChevronLeft,
+  Cookie,
+  CookingPot,
+  Croissant,
+  CupSoda,
   ExternalLink,
+  Milk,
   PartyPopper,
   Pencil,
+  Salad,
   Share2,
   ShoppingBasket,
+  Snowflake,
+  Soup,
+  SprayCan,
   Star,
+  Wheat,
   X,
+  type LucideIcon,
 } from "lucide-react";
 import { Spinner } from "@/components/spinner";
 import { useToast } from "@/components/toast";
@@ -19,8 +31,11 @@ import {
   saveUsualProduct,
   toggleShoppingItem,
 } from "@/lib/actions/shopping-list";
-import { aisleFor, groupByAisle } from "@/lib/aisles";
+import { FOOD_ART } from "@/components/food-art";
+import { aisleFor, groupByAisle, type Aisle } from "@/lib/aisles";
+import { findAvatarPicture } from "@/lib/avatar-pictures";
 import { formatMoney } from "@/lib/currency";
+import { ingredientPicture } from "@/lib/ingredient-picture";
 import { parsePastedLink } from "@/lib/product-link";
 import { buildItemUrl, hasDirectSearch, type UsualProduct } from "@/lib/supermarket-links";
 import type { Region, ShoppingListItem } from "@/lib/types";
@@ -77,7 +92,7 @@ export function ShareListButton({
       type="button"
       disabled={remaining.length === 0}
       onClick={share}
-      className="flex items-center gap-2 whitespace-nowrap rounded-lg border border-border bg-surface px-4 py-2.5 text-sm font-medium shadow-sm transition-colors hover:bg-background disabled:cursor-not-allowed disabled:opacity-50"
+      className="flex items-center gap-2 whitespace-nowrap rounded-full border border-border bg-surface px-5 py-3 font-medium transition-colors hover:bg-background disabled:cursor-not-allowed disabled:opacity-50"
     >
       <Share2 className="h-4 w-4" />
       Share
@@ -108,9 +123,9 @@ export function ShopMode(props: Props) {
         disabled={remaining.length === 0}
         // Fixed when opened, so items don't shift about as they are ticked off.
         onClick={() => setQueue(groupByAisle(remaining).flatMap((g) => g.items))}
-        className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-brand px-4 py-2.5 text-sm font-medium text-brand-foreground shadow-sm transition-colors hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-50"
+        className="flex flex-1 items-center justify-center gap-2 rounded-full bg-sun px-5 py-3.5 font-semibold text-sun-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
       >
-        <ShoppingBasket className="h-4 w-4" />
+        <ShoppingBasket className="h-5 w-5" />
         Shop my list
       </button>
       {queue && (
@@ -190,9 +205,9 @@ function ShopScreen({
       onKeyDown={(e) => {
         if (e.key === "Escape") onClose();
       }}
-      className="fixed inset-0 z-50 flex flex-col bg-background outline-none print:hidden"
+      className="on-deep fixed inset-0 z-50 flex flex-col outline-none print:hidden"
     >
-      <div className="border-b border-border p-4">
+      <div className="p-4">
         <div className="mx-auto flex max-w-xl items-center justify-between gap-2">
           <button
             type="button"
@@ -206,7 +221,7 @@ function ShopScreen({
             {done} of {initialQueue.length} in the trolley
           </span>
         </div>
-        <div className="mx-auto mt-3 h-2 max-w-xl overflow-hidden rounded-full bg-border/70">
+        <div className="mx-auto mt-3 h-2 max-w-xl overflow-hidden rounded-full bg-surface">
           <div
             className="h-full rounded-full bg-brand transition-[width] duration-500"
             style={{ width: `${(done / initialQueue.length) * 100}%` }}
@@ -235,7 +250,7 @@ function ShopScreen({
       ) : (
         <div className="flex flex-1 flex-col items-center justify-center overflow-y-auto p-6 text-center">
           <PartyPopper className="mb-4 h-12 w-12 text-brand" />
-          <h2 className="text-2xl font-semibold">
+          <h2 className="text-3xl font-bold tracking-tight">
             {skipped.length === 0 ? "That's everything" : "That's the end of the list"}
           </h2>
           {skipped.length > 0 && (
@@ -256,7 +271,7 @@ function ShopScreen({
                   setQueue(skipped);
                   setIndex(0);
                 }}
-                className="rounded-xl border border-border px-5 py-3 font-medium hover:bg-surface"
+                className="rounded-full bg-surface px-6 py-3 font-semibold hover:opacity-90"
               >
                 Go through skipped
               </button>
@@ -264,7 +279,7 @@ function ShopScreen({
             <button
               type="button"
               onClick={onClose}
-              className="rounded-xl bg-brand px-5 py-3 font-medium text-brand-foreground hover:bg-brand-dark"
+              className="rounded-full bg-brand px-6 py-3 font-semibold text-brand-foreground hover:bg-brand-dark"
             >
               Back to my list
             </button>
@@ -311,11 +326,12 @@ function ItemStep({
     <>
       <div className="flex flex-1 flex-col overflow-y-auto p-6">
         <div className="m-auto flex w-full max-w-md flex-col items-center text-center">
-          <p className="text-sm font-medium text-brand-dark">{aisleFor(item.ingredient_name)}</p>
-          <h2 aria-live="polite" className="mt-2 text-3xl font-semibold sm:text-4xl">
+          <ItemPicture name={item.ingredient_name} />
+          <p className="mt-5 text-muted">{aisleFor(item.ingredient_name)}</p>
+          <h2 aria-live="polite" className="mt-1 text-4xl font-bold tracking-tight sm:text-5xl">
             {item.ingredient_name}
           </h2>
-          <p className="mt-2 text-xl tabular-nums text-muted">
+          <p className="mt-2 text-xl tabular-nums">
             {amount(item)}
             {price !== null && ` · est. ${formatMoney(Number(price), region)}`}
           </p>
@@ -331,7 +347,7 @@ function ItemStep({
             href={buildItemUrl(supermarketName, item.ingredient_name, usual)}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl border border-brand/40 bg-brand/5 px-4 py-3.5 font-medium text-brand-dark transition-colors hover:bg-brand/10"
+            className="mt-6 flex w-full items-center justify-center gap-2 rounded-full bg-foreground px-4 py-3.5 font-semibold text-deep transition-opacity hover:opacity-90"
           >
             <ExternalLink className="h-5 w-5" />
             {findLabel}
@@ -353,14 +369,14 @@ function ItemStep({
         </div>
       </div>
 
-      <div className="border-t border-border p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+      <div className="p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
         <div className="mx-auto flex max-w-xl gap-3">
           <button
             type="button"
             disabled={!onBack}
             onClick={() => onBack?.()}
             aria-label="Previous item"
-            className="flex items-center justify-center rounded-xl border border-border px-4 py-4 disabled:cursor-not-allowed disabled:opacity-40"
+            className="flex items-center justify-center rounded-full bg-surface px-5 py-4 disabled:cursor-not-allowed disabled:opacity-40"
           >
             <ChevronLeft className="h-5 w-5" />
           </button>
@@ -369,14 +385,14 @@ function ItemStep({
               <button
                 type="button"
                 onClick={onPutBack}
-                className="flex-1 rounded-xl border border-border py-4 font-medium hover:bg-surface"
+                className="flex-1 rounded-full bg-surface py-4 font-semibold hover:opacity-90"
               >
                 Put back
               </button>
               <button
                 type="button"
                 onClick={onNext}
-                className="flex flex-[2] items-center justify-center gap-2 rounded-xl bg-brand py-4 font-medium text-brand-foreground hover:bg-brand-dark"
+                className="flex flex-[2] items-center justify-center gap-2 rounded-full bg-brand py-4 font-semibold text-brand-foreground hover:bg-brand-dark"
               >
                 Next
               </button>
@@ -386,14 +402,14 @@ function ItemStep({
               <button
                 type="button"
                 onClick={onNext}
-                className="flex-1 rounded-xl border border-border py-4 font-medium hover:bg-surface"
+                className="flex-1 rounded-full bg-surface py-4 font-semibold hover:opacity-90"
               >
                 Skip
               </button>
               <button
                 type="button"
                 onClick={onGot}
-                className="flex flex-[2] items-center justify-center gap-2 rounded-xl bg-brand py-4 font-medium text-brand-foreground hover:bg-brand-dark"
+                className="flex flex-[2] items-center justify-center gap-2 rounded-full bg-brand py-4 font-semibold text-brand-foreground hover:bg-brand-dark"
               >
                 <Check className="h-5 w-5" />
                 Got it
@@ -403,6 +419,44 @@ function ItemStep({
         </div>
       </div>
     </>
+  );
+}
+
+const AISLE_ICONS: Record<Aisle, LucideIcon> = {
+  "Fruit, veg & herbs": Salad,
+  Bakery: Croissant,
+  "Meat & fish": Beef,
+  "Dairy, eggs & chilled": Milk,
+  "Pasta, rice & pulses": Wheat,
+  "Tins & jars": Soup,
+  "Spices, oils & sauces": CookingPot,
+  "Baking, nuts & snacks": Cookie,
+  Drinks: CupSoda,
+  Frozen: Snowflake,
+  Household: SprayCan,
+  "Everything else": ShoppingBasket,
+};
+
+/** A drawing of the food where we have one, otherwise its aisle's icon. */
+function ItemPicture({ name }: { name: string }) {
+  const picture = ingredientPicture(name);
+  const Icon = AISLE_ICONS[aisleFor(name)];
+  // Pale foods need the background they were drawn for.
+  const background = findAvatarPicture(picture)?.background ?? "#ffe7a6";
+  return (
+    <span
+      aria-hidden
+      style={{ background }}
+      className="flex h-36 w-36 shrink-0 items-center justify-center rounded-full text-[#17432d] sm:h-44 sm:w-44"
+    >
+      {picture ? (
+        <svg viewBox="0 0 100 100" className="h-4/5 w-4/5">
+          {FOOD_ART[picture]}
+        </svg>
+      ) : (
+        <Icon className="h-2/5 w-2/5" strokeWidth={1.5} />
+      )}
+    </span>
   );
 }
 

@@ -1,30 +1,26 @@
 import Link from "next/link";
-import {
-  ChevronRight,
-  Utensils,
-  ShoppingCart,
-  AlertTriangle,
-  CalendarClock,
-  Snowflake,
-  Trash2,
-  Receipt,
-  Archive,
-  Check,
-} from "lucide-react";
+import { Check } from "lucide-react";
 import { getCurrentHousehold } from "@/lib/current-household";
 import { createClient } from "@/lib/supabase/server";
 import { isPro } from "@/lib/plan";
 import { expiryStatus } from "@/lib/expiry";
 import { formatMoney } from "@/lib/currency";
-import { format } from "date-fns";
 import { formatShortDate } from "@/lib/format-date";
-import { EmptyState } from "@/components/empty-state";
 import { KitchenIllustration } from "@/components/illustrations";
 import { WelcomeCard } from "@/components/welcome-card";
+import { RecipeImage } from "@/components/recipe-image";
 import { ProNudgeBanner } from "@/components/pro-nudge-banner";
+import { StockPhotoBadge } from "@/components/stock-photo-badge";
+import { withStockPhoto } from "@/lib/stock-recipe-photos";
 import { getKeyIngredientStatuses } from "@/lib/actions/key-ingredients";
 import { todayIsoForRegion } from "@/lib/local-date";
-import { MEAL_SLOT_ORDER, type MealBatch, type MealPlanEntry, type PantryItem } from "@/lib/types";
+import {
+  MEAL_SLOT_ORDER,
+  type MealBatch,
+  type MealPlanEntry,
+  type PantryItem,
+  type ShoppingListItem,
+} from "@/lib/types";
 
 export default async function DashboardPage() {
   const { profile, household } = await getCurrentHousehold();
@@ -38,11 +34,6 @@ export default async function DashboardPage() {
   monthStart.setDate(1);
   monthStart.setHours(0, 0, 0, 0);
 
-  const weekStart = new Date();
-  const dayOfWeek = (weekStart.getDay() + 6) % 7; // Monday = 0
-  weekStart.setDate(weekStart.getDate() - dayOfWeek);
-  weekStart.setHours(0, 0, 0, 0);
-
   const [
     todayMeals,
     upcomingMeals,
@@ -51,20 +42,19 @@ export default async function DashboardPage() {
     batches,
     wasteRows,
     spendRows,
-    weekSpendRows,
     keyIngredients,
   ] = await Promise.all([
     supabase
       .from("meal_plan_entries")
       .select(
-        "*, recipes(name), batch:meal_batches!meal_plan_entries_batch_id_fkey(recipe_name)",
+        "*, recipes(name, servings, total_time_minutes, image_url, image_is_stock, cuisine, protein_tag, main_protein_source, diet), batch:meal_batches!meal_plan_entries_batch_id_fkey(recipe_name, recipe_id)",
       )
       .eq("household_id", household.id)
       .eq("plan_date", today),
     supabase
       .from("meal_plan_entries")
       .select(
-        "*, recipes(name), batch:meal_batches!meal_plan_entries_batch_id_fkey(recipe_name)",
+        "*, recipes(name, servings, total_time_minutes, image_url, image_is_stock, cuisine, protein_tag, main_protein_source, diet), batch:meal_batches!meal_plan_entries_batch_id_fkey(recipe_name, recipe_id)",
       )
       .eq("household_id", household.id)
       .is("side_of", null)
@@ -96,11 +86,6 @@ export default async function DashboardPage() {
       .select("receipt_items(price)")
       .eq("household_id", household.id)
       .gte("purchased_at", monthStart.toISOString().slice(0, 10)),
-    supabase
-      .from("receipt_scans")
-      .select("receipt_items(price)")
-      .eq("household_id", household.id)
-      .gte("purchased_at", weekStart.toISOString().slice(0, 10)),
     getKeyIngredientStatuses(),
   ]);
 
@@ -111,33 +96,42 @@ export default async function DashboardPage() {
   const spentThisMonth = (
     (spendRows.data as { receipt_items: { price: number }[] }[] | null) ?? []
   ).reduce((sum, scan) => sum + scan.receipt_items.reduce((s, i) => s + Number(i.price), 0), 0);
-  const spentThisWeek = (
-    (weekSpendRows.data as { receipt_items: { price: number }[] }[] | null) ?? []
-  ).reduce((sum, scan) => sum + scan.receipt_items.reduce((s, i) => s + Number(i.price), 0), 0);
-
   const keyIngredientAlerts = keyIngredients.filter((k) => k.status !== "ok");
 
   const hasPlannedMeals = Boolean(todayMeals.data?.length || upcomingMeals.data?.length);
-  // Mains in the order they're eaten, each followed by its sides.
+  // Mains in the order they're eaten.
   const todayEntries = (todayMeals.data as MealPlanEntry[] | null) ?? [];
   const todayMains = todayEntries
     .filter((m) => !m.side_of)
     .sort(
       (a, b) => MEAL_SLOT_ORDER.indexOf(a.meal_slot) - MEAL_SLOT_ORDER.indexOf(b.meal_slot),
     );
-  const todayOrdered = todayMains.flatMap((m) => [
-    m,
-    ...todayEntries.filter((side) => side.side_of === m.id),
-  ]);
-  const todayMeal = todayMains.find((m) => !m.cooked) ?? todayMains[0];
-  const useSoonCount = expiredItems.length + soonItems.length;
-  const toBuyCount = shoppingItems.data?.length ?? 0;
-  const hasQuickFacts =
-    Boolean(todayMeal) ||
-    useSoonCount > 0 ||
-    toBuyCount > 0 ||
-    spentThisWeek > 0 ||
-    keyIngredientAlerts.length > 0;
+  // The screen's one focus: tonight's dinner, or whatever is next once it's cooked.
+  const mainMeal =
+    todayMains.find((m) => m.meal_slot === "dinner" && !m.cooked) ??
+    todayMains.find((m) => !m.cooked) ??
+    todayMains.findLast((m) => m.meal_slot === "dinner") ??
+    todayMains[0];
+  const otherMealsToday = todayMains.filter((m) => m !== mainMeal);
+  const upcoming = (upcomingMeals.data as MealPlanEntry[] | null) ?? [];
+  const useSoon = [...expiredItems, ...soonItems];
+  const toBuy = (shoppingItems.data as ShoppingListItem[] | null) ?? [];
+
+  // Meals from a batch have no recipe of their own, so look its photo up.
+  const batchRecipeIds = [...todayMains, ...upcoming].flatMap((m) => m.batch?.recipe_id ?? []);
+  const { data: batchRecipes } = batchRecipeIds.length
+    ? await supabase
+        .from("recipes")
+        .select("id, name, image_url, image_is_stock, cuisine, protein_tag, main_protein_source, diet")
+        .in("id", batchRecipeIds)
+    : { data: [] };
+  const batchRecipeById = new Map((batchRecipes ?? []).map((r) => [r.id, r]));
+  const photoOf = (m: MealPlanEntry) => {
+    const recipe = m.recipes ?? batchRecipeById.get(m.batch?.recipe_id ?? "");
+    return recipe ? withStockPhoto(recipe) : null;
+  };
+  const mainPhoto = mainMeal && photoOf(mainMeal);
+
   const showWelcome =
     (allPantryItems.length === 0 || !hasPlannedMeals) &&
     !batches.data?.length &&
@@ -146,285 +140,273 @@ export default async function DashboardPage() {
 
   return (
     <div>
-      <section className="relative mb-6 overflow-hidden rounded-2xl border border-brand/15 bg-gradient-to-br from-brand/10 via-surface to-accent/10 px-5 py-5 shadow-sm sm:px-6 sm:py-6">
-        <p className="text-xs font-semibold uppercase tracking-wider text-brand-dark">
-          {format(new Date(), "EEEE d MMMM")}
-        </p>
-        <h1 className="relative mt-1 max-w-[65%] text-2xl font-semibold tracking-tight sm:max-w-none">
-          Hi {profile.display_name ?? "there"} 👋
-        </h1>
-        <p className="relative mt-0.5 text-sm text-muted">{household.name}</p>
-        {hasQuickFacts && (
-          <div className="relative mt-3 flex max-w-[75%] flex-wrap gap-1.5 sm:max-w-[55%]">
-            {todayMeal && (
-              <Link
-                href="/planner"
-                className="flex items-center gap-1 rounded-full border border-brand/20 bg-surface/80 px-2.5 py-1 text-xs font-medium backdrop-blur-sm transition-colors hover:bg-surface"
-              >
-                <span className="capitalize text-muted">{todayMeal.meal_slot}:</span>
-                <span className="min-w-0 truncate">
-                  {todayMeal.recipes?.name ?? todayMeal.batch?.recipe_name}
-                </span>
-              </Link>
+      <section className="on-deep -mx-4 -mt-6 mb-4 grid gap-5 rounded-b-[2rem] px-4 pb-6 pt-6 md:mx-0 md:mt-0 md:grid-cols-2 md:grid-rows-[auto_auto_1fr] md:gap-x-8 md:rounded-[2rem] md:p-8">
+        <div>
+          <p className="text-sm text-muted">
+            {new Date(`${today}T12:00:00Z`).toLocaleDateString("en-GB", {
+              weekday: "long",
+              day: "numeric",
+              month: "long",
+              timeZone: "UTC",
+            })}
+          </p>
+          <h1 className="mt-0.5 text-3xl font-bold tracking-tight md:text-4xl">
+            {mainMeal
+              ? mainMeal.meal_slot === "dinner"
+                ? "Tonight's dinner"
+                : `Today's ${mainMeal.meal_slot}`
+              : `Hi ${profile.display_name ?? "there"}, what's for dinner?`}
+          </h1>
+        </div>
+
+        {mainMeal ? (
+          <Link
+            href={mainMeal.recipe_id ? `/recipes/${mainMeal.recipe_id}` : "/planner"}
+            className="group relative block aspect-[4/3] overflow-hidden rounded-3xl md:col-start-2 md:row-span-3 md:row-start-1"
+          >
+            <RecipeImage
+              src={mainPhoto?.image_url}
+              name={mealName(mainMeal)}
+              fill
+              priority
+              sizes="(min-width: 768px) 460px, 100vw"
+              className="object-cover transition-transform duration-500 group-hover:scale-105"
+            />
+            {mainPhoto?.image_is_stock && (
+              <StockPhotoBadge withLabel className="bottom-auto! top-3 right-3!" />
             )}
-            {useSoonCount > 0 && (
-              <Link
-                href="/pantry"
-                className="flex items-center gap-1 rounded-full border border-warn/30 bg-warn/10 px-2.5 py-1 text-xs font-medium text-warn backdrop-blur-sm transition-colors hover:bg-warn/20"
-              >
-                {useSoonCount} to use soon
-              </Link>
-            )}
-            {toBuyCount > 0 && (
-              <Link
-                href="/shopping-list"
-                className="flex items-center gap-1 rounded-full border border-brand/20 bg-surface/80 px-2.5 py-1 text-xs font-medium backdrop-blur-sm transition-colors hover:bg-surface"
-              >
-                {toBuyCount} to buy
-              </Link>
-            )}
-            {spentThisWeek > 0 && (
-              <Link
-                href="/shopping-list/spending"
-                className="flex items-center gap-1 rounded-full border border-brand/20 bg-surface/80 px-2.5 py-1 text-xs font-medium backdrop-blur-sm transition-colors hover:bg-surface"
-              >
-                {formatMoney(spentThisWeek, household.region)} this week
-              </Link>
-            )}
-            {keyIngredientAlerts.length > 0 && (
-              <Link
-                href="/pantry"
-                className="flex items-center gap-1 rounded-full border border-danger/30 bg-danger/10 px-2.5 py-1 text-xs font-medium text-danger backdrop-blur-sm transition-colors hover:bg-danger/20"
-              >
-                {keyIngredientAlerts.length} key ingredient
-                {keyIngredientAlerts.length === 1 ? " needs" : "s need"} attention
-              </Link>
-            )}
-          </div>
+            <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/60 to-transparent px-5 pb-5 pt-20 text-white">
+              <span className="block font-display text-2xl font-bold leading-tight">
+                {mealName(mainMeal)}
+              </span>
+              <span className="mt-1 block text-sm text-white/85">{mealFacts(mainMeal)}</span>
+            </span>
+          </Link>
+        ) : (
+          <KitchenIllustration className="mx-auto h-36 w-60 md:col-start-2 md:row-span-3 md:row-start-1 md:h-52 md:w-80" />
         )}
-        <KitchenIllustration className="pointer-events-none absolute -bottom-1 right-1 h-14 w-24 opacity-90 sm:-bottom-2 sm:right-6 sm:h-28 sm:w-48 sm:opacity-100" />
+
+        <Link
+          href={mainMeal?.recipe_id ? `/planner/cook/${mainMeal.id}` : "/planner"}
+          className="flex items-center justify-center gap-2 rounded-full bg-brand px-6 py-3.5 font-semibold text-brand-foreground transition-colors hover:bg-brand-dark md:justify-self-start md:px-10"
+        >
+          {mainMeal?.recipe_id
+            ? mainMeal.cooked
+              ? "Cook again"
+              : "Start cooking"
+            : mainMeal
+              ? "Open planner"
+              : "Plan a meal"}
+        </Link>
+
+        {otherMealsToday.length > 0 && (
+          <ul className="space-y-1 text-sm">
+            {otherMealsToday.map((m) => (
+              <li key={m.id} className="flex items-center gap-2">
+                <span className="shrink-0 capitalize text-muted">{m.meal_slot}</span>
+                <span className="min-w-0 truncate font-medium">{mealName(m)}</span>
+                {m.cooked && (
+                  <Check className="h-4 w-4 shrink-0 text-success" aria-label="Cooked" />
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       {showWelcome && (
         <WelcomeCard pantryDone={allPantryItems.length > 0} planDone={hasPlannedMeals} />
       )}
 
-      {!isPro(household) && <ProNudgeBanner householdId={household.id} />}
-
-      <div className="mb-4 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        <StatTile
-          href="/shopping-list"
-          icon={ShoppingCart}
-          title="Shopping list"
-          value={toBuyCount}
-          label={toBuyCount === 0 ? "nothing to buy" : `item${toBuyCount === 1 ? "" : "s"} to buy`}
-        />
-        <StatTile
+      <div className="mb-6 grid grid-cols-2 gap-3 md:gap-4">
+        <CountTile
           href="/pantry"
-          icon={Archive}
-          title="Pantry"
-          value={allPantryItems.length}
-          label={`item${allPantryItems.length === 1 ? "" : "s"} tracked`}
+          count={useSoon.length}
+          label="to use soon"
+          names={useSoon.map((p) => p.ingredient_name)}
+          none="Nothing going off"
+          className="bg-sun-soft"
         />
-        <StatTile
-          href="/shopping-list/spending"
-          icon={Receipt}
-          title="Spending"
-          value={formatMoney(spentThisMonth, household.region)}
-          label="this month"
-        />
-        <StatTile
-          href="/pantry/waste"
-          icon={Trash2}
-          title="Food waste"
-          value={wastedThisMonth}
-          label={`item${wastedThisMonth === 1 ? "" : "s"} this month`}
+        <CountTile
+          href="/shopping-list"
+          count={toBuy.length}
+          label="to buy"
+          names={toBuy.map((i) => i.ingredient_name)}
+          none="Your list is clear"
+          className="bg-peach"
         />
       </div>
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <Card title="Today's meals" href="/planner" icon={Utensils}>
-          {todayOrdered.length ? (
-            <ul className="space-y-1 text-sm">
-              {todayOrdered.map((m) => (
-                <li key={m.id} className="flex items-center gap-2">
-                  <span
-                    className={`w-[4.5rem] shrink-0 rounded-full px-2 py-0.5 text-center text-[11px] font-medium capitalize ${
-                      m.side_of ? "bg-background text-muted" : "bg-brand/10 text-brand-dark"
-                    }`}
-                  >
-                    {m.side_of ? "Side" : m.meal_slot}
+      {upcoming.length > 0 && (
+        <section className="mb-6">
+          <SectionTitle title="Coming up" href="/planner" />
+          <ul className="scrollbar-none -mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 md:mx-0 md:scroll-px-0 md:gap-4 md:px-0">
+            {upcoming.map((m) => (
+              <li key={m.id} className="w-40 shrink-0 snap-start md:w-48">
+                <Link
+                  href={m.recipe_id ? `/recipes/${m.recipe_id}` : "/planner"}
+                  className="group block"
+                >
+                  <span className="relative block aspect-[4/3] overflow-hidden rounded-2xl">
+                    <RecipeImage
+                      src={photoOf(m)?.image_url}
+                      name={mealName(m)}
+                      fill
+                      sizes="192px"
+                      placeholderSize="sm"
+                      className="object-cover transition-transform duration-500 group-hover:scale-105"
+                    />
                   </span>
-                  <span className={`min-w-0 truncate ${m.cooked ? "text-muted" : ""}`}>
-                    {m.recipes?.name ?? m.batch?.recipe_name}
+                  <span className="mt-2 block text-xs text-muted">
+                    {formatShortDate(m.plan_date, true)}
                   </span>
-                  {m.cooked && (
-                    <Check className="h-3.5 w-3.5 shrink-0 text-success" aria-label="Cooked" />
-                  )}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <EmptyState icon={Utensils} title="Nothing planned for today" body="Add a meal from the planner." compact />
-          )}
-        </Card>
+                  <span className="line-clamp-2 text-sm font-semibold leading-snug">
+                    {mealName(m)}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
-        <Card
-          title="Use soon"
-          href="/pantry"
-          icon={AlertTriangle}
-          tone={expiredItems.length || keyIngredientAlerts.some((k) => k.status === "out") ? "danger" : soonItems.length || keyIngredientAlerts.length ? "warn" : undefined}
-        >
-          {expiredItems.length || soonItems.length || keyIngredientAlerts.length ? (
-            <ul className="space-y-1 text-sm">
+      {!isPro(household) && <ProNudgeBanner householdId={household.id} />}
+
+      <div className="grid gap-6 md:grid-cols-2">
+        {(useSoon.length > 0 || keyIngredientAlerts.length > 0) && (
+          <section>
+            <SectionTitle title="Check your pantry" href="/pantry" />
+            <ul className="divide-y divide-border text-sm">
               {keyIngredientAlerts.slice(0, 5).map((k) => (
-                <li key={k.id} className="flex items-center justify-between gap-3">
-                  <span className="min-w-0 truncate">{k.ingredient_name}</span>
-                  <span
-                    className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${
-                      k.status === "out" ? "bg-danger/10 text-danger" : "bg-warn/10 text-warn"
-                    }`}
-                  >
-                    {k.status === "out" ? "Out" : k.status === "expiring" ? "Expiring" : "Running low"}
-                  </span>
-                </li>
+                <StatusRow
+                  key={k.id}
+                  name={k.ingredient_name}
+                  status={
+                    k.status === "out" ? "Out" : k.status === "expiring" ? "Expiring" : "Running low"
+                  }
+                  urgent={k.status === "out"}
+                />
               ))}
-              {expiredItems.slice(0, 5).map((p) => (
-                <li key={p.id} className="flex items-center justify-between gap-3">
-                  <span className="min-w-0 truncate">{p.ingredient_name}</span>
-                  <span className="shrink-0 rounded-full bg-danger/10 px-2 py-0.5 text-xs font-medium text-danger">
-                    Expired {formatShortDate(p.expiry_date)}
-                  </span>
-                </li>
-              ))}
-              {soonItems.slice(0, 5 - Math.min(expiredItems.length, 5)).map((p) => (
-                <li key={p.id} className="flex items-center justify-between gap-3">
-                  <span className="min-w-0 truncate">{p.ingredient_name}</span>
-                  <span className="shrink-0 rounded-full bg-warn/10 px-2 py-0.5 text-xs font-medium text-warn">
-                    Use by {formatShortDate(p.expiry_date)}
-                  </span>
-                </li>
-              ))}
+              {useSoon.slice(0, 5).map((p) => {
+                const expired = expiryStatus(p.expiry_date) === "expired";
+                return (
+                  <StatusRow
+                    key={p.id}
+                    name={p.ingredient_name}
+                    status={`${expired ? "Expired" : "Use by"} ${formatShortDate(p.expiry_date)}`}
+                    urgent={expired}
+                  />
+                );
+              })}
             </ul>
-          ) : (
-            <EmptyState icon={AlertTriangle} title="Nothing expiring soon" compact />
-          )}
-        </Card>
+          </section>
+        )}
 
-        <Card title="Coming up" href="/planner" icon={CalendarClock}>
-          {upcomingMeals.data?.length ? (
-            <ul className="space-y-1 text-sm">
-              {(upcomingMeals.data as MealPlanEntry[]).map((m) => (
-                <li key={m.id} className="flex items-center justify-between gap-3">
-                  <span className="min-w-0 truncate">{m.recipes?.name ?? m.batch?.recipe_name}</span>
-                  <span className="shrink-0 text-xs text-muted">{formatShortDate(m.plan_date, true)}</span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <EmptyState icon={CalendarClock} title="Plan your next few days" compact />
-          )}
-        </Card>
-
-        <Card title="Batch-cooked meals" href="/batches" icon={Snowflake}>
-          {batches.data?.length ? (
-            <ul className="space-y-1 text-sm">
+        {Boolean(batches.data?.length) && (
+          <section>
+            <SectionTitle title="Batch-cooked meals" href="/batches" />
+            <ul className="divide-y divide-border text-sm">
               {(batches.data as MealBatch[]).slice(0, 5).map((b) => (
-                <li key={b.id} className="flex items-center justify-between gap-3">
+                <li key={b.id} className="flex items-center justify-between gap-3 py-2.5">
                   <span className="min-w-0 truncate">{b.recipe_name}</span>
-                  <span className="shrink-0 text-xs text-muted">
+                  <span className="shrink-0 text-muted">
                     {b.portions_remaining} portion{b.portions_remaining === 1 ? "" : "s"} left
                   </span>
                 </li>
               ))}
             </ul>
-          ) : (
-            <EmptyState icon={Snowflake} title="Nothing batch-cooked yet" compact />
-          )}
-        </Card>
+          </section>
+        )}
+      </div>
 
+      <div className="mt-6 grid grid-cols-3 divide-x divide-border border-t border-border pt-4">
+        <Stat href="/pantry" value={allPantryItems.length} label="in your pantry" />
+        <Stat
+          href="/shopping-list/spending"
+          value={formatMoney(spentThisMonth, household.region)}
+          label="spent this month"
+        />
+        <Stat href="/pantry/waste" value={wastedThisMonth} label="wasted this month" />
       </div>
     </div>
   );
 }
 
-/** Single-number summary; the whole tile links to the page behind it. */
-function StatTile({
+const mealName = (m: MealPlanEntry) => m.recipes?.name ?? m.batch?.recipe_name ?? "Meal";
+
+function mealFacts(m: MealPlanEntry): string {
+  if (!m.recipes) {
+    const portions = m.batch_qty ?? 1;
+    return `${portions} portion${portions === 1 ? "" : "s"} from your batch`;
+  }
+  const { total_time_minutes: minutes, servings } = m.recipes;
+  const serves = `serves ${Math.round(m.batch_multiplier * servings)}`;
+  return [m.cooked && "Cooked", minutes && `${minutes} min`, serves].filter(Boolean).join(", ");
+}
+
+function SectionTitle({ title, href }: { title: string; href: string }) {
+  return (
+    <div className="mb-2 flex items-center justify-between gap-3">
+      <h2 className="text-xl font-bold tracking-tight">{title}</h2>
+      <Link
+        href={href}
+        aria-label={`View all: ${title}`}
+        className="-mr-2 rounded-full px-2 py-1 text-sm font-medium text-brand-dark hover:underline"
+      >
+        View all
+      </Link>
+    </div>
+  );
+}
+
+/** Coloured summary; the whole tile links to the page behind it. */
+function CountTile({
   href,
-  icon: Icon,
-  title,
-  value,
+  count,
   label,
+  names,
+  none,
+  className,
 }: {
   href: string;
-  icon: typeof Utensils;
-  title: string;
-  value: React.ReactNode;
+  count: number;
   label: string;
+  names: string[];
+  none: string;
+  className: string;
 }) {
   return (
     <Link
       href={href}
-      className="group rounded-xl border border-border bg-surface p-4 shadow-sm transition hover:border-brand/40 hover:shadow-md"
+      className={`min-w-0 rounded-2xl p-4 transition-transform hover:-translate-y-0.5 ${className}`}
     >
-      <span className="flex items-center gap-1.5 text-sm font-medium text-muted">
-        <Icon className="h-4 w-4 shrink-0 text-brand" />
-        <span className="min-w-0 truncate">{title}</span>
-        <ChevronRight className="ml-auto h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5" />
+      <span className="flex flex-wrap items-baseline gap-x-2">
+        <span className="font-display text-4xl font-bold leading-none tabular-nums">{count}</span>
+        <span className="font-semibold">{label}</span>
       </span>
-      <span className="mt-2 block text-2xl font-semibold tracking-tight tabular-nums sm:text-3xl">
-        {value}
+      <span className="mt-1.5 block truncate text-sm">
+        {count === 0 ? none : names.slice(0, 3).join(", ")}
       </span>
-      <span className="block text-xs text-muted">{label}</span>
     </Link>
   );
 }
 
-function Card({
-  title,
-  href,
-  icon: Icon,
-  tone,
-  children,
-}: {
-  title: string;
-  href: string;
-  icon: typeof Utensils;
-  tone?: "warn" | "danger";
-  children: React.ReactNode;
-}) {
-  const toneClass =
-    tone === "danger"
-      ? "border-danger/30 bg-danger/5"
-      : tone === "warn"
-        ? "border-warn/30 bg-warn/5"
-        : "border-border bg-surface";
-  const badgeClass =
-    tone === "danger"
-      ? "bg-danger/15 text-danger"
-      : tone === "warn"
-        ? "bg-warn/15 text-warn"
-        : "bg-brand/10 text-brand-dark";
+function StatusRow({ name, status, urgent }: { name: string; status: string; urgent: boolean }) {
   return (
-    <div
-      className={`flex flex-col rounded-xl border p-4 shadow-sm transition-shadow hover:shadow-md ${toneClass}`}
-    >
-      <div className="mb-3 flex items-center justify-between">
-        <h2 className="flex items-center gap-2 font-medium">
-          <span className={`flex h-7 w-7 items-center justify-center rounded-lg ${badgeClass}`}>
-            <Icon className="h-4 w-4" />
-          </span>
-          {title}
-        </h2>
-        <Link
-          href={href}
-          className="flex items-center gap-0.5 text-xs font-medium text-brand hover:text-brand-dark"
-        >
-          View all
-          <ChevronRight className="h-3.5 w-3.5" />
-        </Link>
-      </div>
-      {children}
-    </div>
+    <li className="flex items-center justify-between gap-3 py-2.5">
+      <span className="min-w-0 truncate">{name}</span>
+      <span className={`shrink-0 font-medium ${urgent ? "text-danger" : "text-warn"}`}>
+        {status}
+      </span>
+    </li>
+  );
+}
+
+function Stat({ href, value, label }: { href: string; value: React.ReactNode; label: string }) {
+  return (
+    <Link href={href} className="group px-2 text-center">
+      <span className="block font-display text-xl font-bold tabular-nums">{value}</span>
+      <span className="block text-xs text-muted group-hover:text-foreground">{label}</span>
+    </Link>
   );
 }

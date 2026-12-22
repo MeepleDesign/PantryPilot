@@ -29,6 +29,8 @@ export function RecipeImage({
       alt={name}
       className={className}
       onError={() => setFailed(true)}
+      // Only our own files go through the image optimiser.
+      unoptimized={!src.startsWith("/")}
       {...imageProps}
     />
   );

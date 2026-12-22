@@ -117,20 +117,20 @@ export function GenerateWeekForm({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="mb-4 flex w-full items-center justify-center gap-2 rounded-lg border border-brand/30 bg-brand/10 px-4 py-2 text-sm font-medium text-brand-dark transition-colors hover:bg-brand/15 sm:w-auto"
+        className="mb-5 flex w-full items-center justify-center gap-2 rounded-full bg-sun px-6 py-3.5 font-semibold text-sun-foreground transition-opacity hover:opacity-90 sm:w-auto"
       >
         <Sparkles className="h-4 w-4" />
-        Generate this week
+        Plan my week for me
       </button>
     );
   }
 
   return (
-    <div className="mb-6 rounded-xl border border-dashed border-brand/40 bg-brand/5 p-4">
+    <div className="mb-6 rounded-3xl bg-sun-soft p-4 [--border:color-mix(in_oklab,var(--foreground)_25%,var(--sun-soft))] sm:p-5">
       <div className="mb-3 flex items-center justify-between">
-        <p className="flex items-center gap-1.5 text-sm font-medium">
+        <p className="flex items-center gap-1.5 font-semibold">
           <Sparkles className="h-4 w-4 text-brand" />
-          Generate this week
+          Plan my week for me
         </p>
         <button
           type="button"
@@ -138,7 +138,7 @@ export function GenerateWeekForm({
             setOpen(false);
             handleDiscard();
           }}
-          className="text-xs text-muted hover:text-foreground"
+          className="text-sm text-foreground/75 hover:text-foreground"
         >
           Close
         </button>
@@ -146,21 +146,21 @@ export function GenerateWeekForm({
 
       {!preview && (
         <>
-          <p className="mb-3 text-xs text-muted">
+          <p className="mb-3 text-xs text-foreground/75">
             Proposes dinners for empty days from your own saved recipes. You&apos;ll review the
             picks before anything is saved to the planner.
           </p>
 
           {cuisineOptions.length > 0 && (
             <div className="mb-3">
-              <p className="mb-1 text-xs font-medium text-muted">Cuisine (optional)</p>
+              <p className="mb-1 text-xs font-medium text-foreground/75">Cuisine (optional)</p>
               <MultiSelectChips values={cuisines} onChange={setCuisines} options={cuisineOptions} placeholder="Add a cuisine" />
             </div>
           )}
 
           {wellnessTagOptions.length > 0 && (
             <div className="mb-3">
-              <p className="mb-1 text-xs font-medium text-muted">Preferences (optional)</p>
+              <p className="mb-1 text-xs font-medium text-foreground/75">Preferences (optional)</p>
               <MultiSelectChips
                 values={wellnessTags}
                 onChange={setWellnessTags}
@@ -171,8 +171,8 @@ export function GenerateWeekForm({
           )}
 
           <div className="mb-4">
-            <p className="mb-1 text-xs font-medium text-muted">Days</p>
-            <div className="divide-y divide-border rounded-lg border border-border bg-background">
+            <p className="mb-1 text-xs font-medium text-foreground/75">Days</p>
+            <div className="divide-y divide-border rounded-lg bg-surface">
               {dates.map((d) => (
                 <div key={d.date} className="flex items-center justify-between gap-2 px-3 py-2 text-sm">
                   <span>{d.label}</span>
@@ -205,7 +205,7 @@ export function GenerateWeekForm({
             type="button"
             onClick={handlePreview}
             disabled={pending}
-            className="flex items-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-medium text-brand-foreground hover:bg-brand-dark disabled:cursor-wait disabled:opacity-60"
+            className="flex items-center gap-2 rounded-full bg-brand px-5 py-2.5 text-sm font-medium text-brand-foreground hover:bg-brand-dark disabled:cursor-wait disabled:opacity-60"
           >
             {pending && <Spinner className="h-4 w-4" />}
             {pending ? "Thinking…" : "Preview plan"}
@@ -227,8 +227,8 @@ export function GenerateWeekForm({
             </p>
           ) : (
             <>
-              <p className="mb-2 text-xs font-medium text-muted">Review before saving</p>
-              <div className="mb-3 divide-y divide-border rounded-lg border border-border bg-background">
+              <p className="mb-2 text-xs font-medium text-foreground/75">Review before saving</p>
+              <div className="mb-3 divide-y divide-border rounded-lg bg-surface">
                 {preview.proposals.map((p) => (
                   <div key={p.date} className="flex items-center justify-between gap-2 px-3 py-2 text-sm">
                     <label className="flex min-w-0 items-center gap-2">
@@ -267,7 +267,7 @@ export function GenerateWeekForm({
             </>
           )}
           {preview.skipped.length > 0 && (
-            <p className="mb-3 text-xs text-muted">
+            <p className="mb-3 text-xs text-foreground/75">
               Couldn&apos;t propose: {preview.skipped.map((s) => labelByDate.get(s.date) ?? s.date).join(", ")} (no
               matching recipes).
             </p>
@@ -279,7 +279,7 @@ export function GenerateWeekForm({
                 type="button"
                 onClick={handleConfirm}
                 disabled={pending || excluded.size === preview.proposals.length}
-                className="flex items-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-medium text-brand-foreground hover:bg-brand-dark disabled:cursor-wait disabled:opacity-60"
+                className="flex items-center gap-2 rounded-full bg-brand px-5 py-2.5 text-sm font-medium text-brand-foreground hover:bg-brand-dark disabled:cursor-wait disabled:opacity-60"
               >
                 {pending && <Spinner className="h-4 w-4" />}
                 {pending ? "Saving…" : "Confirm & save to planner"}
@@ -289,7 +289,7 @@ export function GenerateWeekForm({
               type="button"
               onClick={handleDiscard}
               disabled={pending}
-              className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-medium hover:bg-background"
+              className="flex items-center gap-1.5 rounded-full px-4 py-2.5 text-sm font-medium hover:bg-surface"
             >
               <X className="h-4 w-4" />
               Discard

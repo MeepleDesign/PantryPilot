@@ -10,17 +10,20 @@ import {
   restoreMealPlanEntry,
 } from "@/lib/actions/planner";
 import { Spinner } from "@/components/spinner";
+import { RecipeImage } from "@/components/recipe-image";
 import { useToast } from "@/components/toast";
 import { AddSideForm } from "@/components/add-side-form";
 import type { MealPlanEntry, Recipe } from "@/lib/types";
 
 export function MealEntryRow({
   entry,
+  photoUrl,
   sides = [],
   sideRecipes = [],
   cookingMachine,
 }: {
   entry: MealPlanEntry;
+  photoUrl: string | null;
   sides?: MealPlanEntry[];
   sideRecipes?: Recipe[];
   cookingMachine?: string;
@@ -35,16 +38,17 @@ export function MealEntryRow({
   if (removedIds.includes(entry.id)) return null;
 
   return (
-    <div className="px-3 py-2">
+    <div className="px-4 py-2">
       <EntryLine
         entry={entry}
+        photoUrl={photoUrl}
         cookHref={`/planner/cook/${entry.id}`}
         onRemovedChange={(removed) => setRemoved(entry.id, removed)}
       />
       {sides
         .filter((side) => !removedIds.includes(side.id))
         .map((side) => (
-          <div key={side.id} className="mt-1 border-l-2 border-border pl-3">
+          <div key={side.id} className="ml-[4.75rem] mt-1 border-l-2 border-border pl-3">
             <EntryLine
               entry={side}
               isSide
@@ -65,7 +69,7 @@ export function MealEntryRow({
         sideRecipes.length > 0 && (
           <button
             onClick={() => setAddingSide(true)}
-            className="-ml-2 rounded-md px-2 py-1 text-xs font-medium text-muted transition-colors hover:bg-background hover:text-foreground"
+            className="ml-[4.25rem] rounded-full px-2 py-1.5 text-xs font-medium text-muted transition-colors hover:bg-background hover:text-foreground"
           >
             + Add side
           </button>
@@ -77,11 +81,13 @@ export function MealEntryRow({
 
 function EntryLine({
   entry,
+  photoUrl,
   isSide,
   cookHref,
   onRemovedChange,
 }: {
   entry: MealPlanEntry;
+  photoUrl?: string | null;
   isSide?: boolean;
   cookHref?: string;
   onRemovedChange: (removed: boolean) => void;
@@ -117,14 +123,26 @@ function EntryLine({
   }
 
   return (
-    <div className="py-1 text-sm">
-      <div className="min-w-0">
+    <div className="flex gap-3 py-1 text-sm">
+      {!isSide && (
+        <span className="relative h-16 w-16 shrink-0 overflow-hidden rounded-full">
+          <RecipeImage
+            src={photoUrl}
+            name={name}
+            fill
+            sizes="64px"
+            placeholderSize="xs"
+            className="object-cover"
+          />
+        </span>
+      )}
+      <div className="min-w-0 flex-1">
         {isBatch ? (
-          <span className="font-medium">
+          <span className="text-base font-semibold leading-snug">
             {entry.batch?.recipe_name ?? "Batch"}
           </span>
         ) : (
-          <Link href={`/recipes/${entry.recipe_id}`} className="font-medium hover:text-brand">
+          <Link href={`/recipes/${entry.recipe_id}`} className="text-base font-semibold leading-snug hover:text-brand-dark">
             {entry.recipes?.name}
           </Link>
         )}
@@ -137,15 +155,14 @@ function EntryLine({
             <span className="text-success"> · {isBatch ? "eaten ✓" : "cooked ✓"}</span>
           )}
         </p>
-      </div>
-      <div className="mt-1.5 flex items-center gap-1.5">
+        <div className="mt-1.5 flex items-center gap-1">
         {!isBatch && cookHref && (
           <Link
             href={cookHref}
-            className={`flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+            className={`flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
               entry.cooked
-                ? "text-muted hover:bg-background hover:text-foreground"
-                : "bg-brand/10 text-brand-dark hover:bg-brand/20"
+                ? "-ml-3 text-muted hover:bg-background hover:text-foreground"
+                : "bg-brand text-brand-foreground hover:bg-brand-dark"
             }`}
           >
             <ChefHat className="h-3.5 w-3.5" />
@@ -161,7 +178,9 @@ function EntryLine({
                 isBatch ? confirmBatchEntryCooked(entry.id) : confirmCooked(entry.id),
               );
             }}
-            className="flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-brand-dark transition-colors hover:bg-brand/10 disabled:cursor-wait disabled:opacity-60"
+            className={`flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1.5 text-xs font-medium text-brand-dark transition-colors hover:bg-brand/10 disabled:cursor-wait disabled:opacity-60 ${
+              isBatch || !cookHref ? "-ml-2.5" : ""
+            }`}
           >
             {pending && action === "cook" ? (
               <Spinner className="h-3.5 w-3.5" />
@@ -185,7 +204,7 @@ function EntryLine({
           }}
           aria-label={`Remove ${name} from plan`}
           title="Remove from plan"
-          className="ml-auto flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted transition-colors hover:bg-danger/10 hover:text-danger disabled:cursor-wait disabled:opacity-60"
+          className="ml-auto flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted transition-colors hover:bg-danger/10 hover:text-danger disabled:cursor-wait disabled:opacity-60"
         >
           {pending && action === "remove" ? (
             <Spinner className="h-3.5 w-3.5" />
@@ -193,6 +212,7 @@ function EntryLine({
             <Trash2 className="h-3.5 w-3.5" />
           )}
         </button>
+        </div>
       </div>
     </div>
   );

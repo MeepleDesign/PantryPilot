@@ -6,8 +6,9 @@ import { MealEntryRow } from "@/components/meal-entry-row";
 import { QuickAddMealForm } from "@/components/quick-add-meal-form";
 import { GenerateWeekForm } from "@/components/generate-week-form";
 import { PROTEIN_TAGS } from "@/lib/taxonomies";
+import { withStockPhoto } from "@/lib/stock-recipe-photos";
 import { todayIsoForRegion } from "@/lib/local-date";
-import { MEAL_SLOT_ORDER, type MealPlanEntry, type Region } from "@/lib/types";
+import { MEAL_SLOT_ORDER, type MealPlanEntry, type Recipe, type Region } from "@/lib/types";
 
 function dateRange(days: number, region: Region | null | undefined) {
   const todayStr = todayIsoForRegion(region);
@@ -31,7 +32,7 @@ export default async function PlannerPage() {
   const { data: entries, error } = await supabase
     .from("meal_plan_entries")
     .select(
-      "*, recipes(name, servings, course), batch:meal_batches!meal_plan_entries_batch_id_fkey(recipe_name, portions_remaining)",
+      "*, recipes(name, servings, course), batch:meal_batches!meal_plan_entries_batch_id_fkey(recipe_name, recipe_id, portions_remaining)",
     )
     .eq("household_id", household.id)
     .gte("plan_date", dates[0])
@@ -54,6 +55,8 @@ export default async function PlannerPage() {
     .order("recipe_name");
   if (batchesError) throw new Error(batchesError.message);
 
+  // Photos by recipe, including the recipe a batch was cooked from.
+  const photoById = new Map(((recipes as Recipe[] | null) ?? []).map((r) => [r.id, withStockPhoto(r).image_url]));
   const sideRecipes = (recipes ?? []).filter((r) => r.course === "side");
 
   const cuisineOptions = Array.from(
@@ -85,7 +88,7 @@ export default async function PlannerPage() {
         wellnessTagOptions={wellnessTagOptions}
       />
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {dates.map((date, dayIndex) => {
           const dayEntries = (entries as MealPlanEntry[] | null)?.filter(
             (e) => e.plan_date === date,
@@ -112,49 +115,29 @@ export default async function PlannerPage() {
           return (
             <div
               key={date}
-              className={`animate-fade-in-up overflow-hidden rounded-xl border bg-surface shadow-sm ${
-                isToday ? "border-brand/50 ring-2 ring-brand/10" : "border-border"
+              className={`animate-fade-in-up overflow-hidden rounded-3xl ${
+                isToday ? "on-deep" : "bg-brand/10"
               }`}
             >
-              <div
-                className={`flex items-center gap-3 border-b border-border px-3 py-2 ${
-                  isToday ? "bg-brand/5" : ""
-                }`}
-              >
-                <span
-                  className={`flex h-10 w-10 shrink-0 flex-col items-center justify-center rounded-lg leading-none ${
-                    isToday
-                      ? "bg-brand text-brand-foreground"
-                      : "border border-border bg-background text-foreground"
-                  }`}
-                >
-                  <span className="text-[9px] font-semibold uppercase tracking-wider opacity-80">
-                    {month}
-                  </span>
-                  <span className="text-base font-semibold">{dayNum}</span>
+              <div className="flex items-baseline gap-2 px-4 pb-1 pt-4">
+                <h2 className="text-xl font-bold tracking-tight">{relative ?? weekday}</h2>
+                <span className="text-sm text-muted">
+                  {relative ? `${weekday} ` : ""}
+                  {dayNum} {month}
                 </span>
-                <span className="text-sm font-medium">{weekday}</span>
-                {relative && (
-                  <span
-                    className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
-                      isToday ? "bg-brand/15 text-brand-dark" : "bg-background text-muted"
-                    }`}
-                  >
-                    {relative}
-                  </span>
+                {mains.length === 0 && (
+                  <span className="ml-auto text-sm text-muted">Nothing planned</span>
                 )}
-                <span className="ml-auto text-xs text-muted">
-                  {mains.length > 0
-                    ? `${mains.length} meal${mains.length === 1 ? "" : "s"}`
-                    : "Nothing planned"}
-                </span>
               </div>
               {mains.length > 0 && (
-                <div className="divide-y divide-border border-b border-border">
+                <div>
                   {mains.map((entry) => (
                     <MealEntryRow
                       key={entry.id}
                       entry={entry}
+                      photoUrl={
+                        photoById.get(entry.recipe_id ?? entry.batch?.recipe_id ?? "") ?? null
+                      }
                       sides={sidesByParent.get(entry.id) ?? []}
                       sideRecipes={sideRecipes}
                       cookingMachine={household.cooking_machine}
