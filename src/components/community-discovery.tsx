@@ -183,8 +183,9 @@ function DiscoveryCard({ recipe }: { recipe: CommunityRecipeCard }) {
             <button
               disabled={pending}
               onClick={() => startTransition(() => unshareRecipe(recipe.id))}
-              className="shrink-0 text-xs font-medium text-muted hover:text-foreground"
+              className="flex shrink-0 items-center gap-1 text-xs font-medium text-muted hover:text-foreground disabled:cursor-wait disabled:opacity-60"
             >
+              {pending && <Spinner className="h-3 w-3" />}
               Unshare
             </button>
           ) : (

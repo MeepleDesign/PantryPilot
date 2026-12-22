@@ -88,8 +88,9 @@ export function ClearTickedButton() {
     <button
       disabled={pending}
       onClick={() => startTransition(() => clearTickedItems())}
-      className="text-sm font-medium text-muted hover:text-foreground"
+      className="flex items-center gap-1.5 text-sm font-medium text-muted hover:text-foreground disabled:cursor-wait disabled:opacity-60"
     >
+      {pending && <Spinner className="h-3.5 w-3.5" />}
       Clear ticked
     </button>
   );
@@ -110,6 +111,7 @@ export function ShoppingListRow({
 }) {
   const [pending, startTransition] = useTransition();
   const [ticked, setTicked] = useState(item.ticked);
+  const [removing, startRemoving] = useTransition();
 
   return (
     <label
@@ -169,12 +171,12 @@ export function ShoppingListRow({
         )}
       </a>
       <button
-        disabled={pending}
-        onClick={() => startTransition(() => removeShoppingItem(item.id))}
+        disabled={pending || removing}
+        onClick={() => startRemoving(() => removeShoppingItem(item.id))}
         aria-label={`Remove ${item.ingredient_name}`}
         className="-m-1.5 rounded-md p-1.5 text-muted transition-colors hover:bg-danger/10 hover:text-danger print:hidden"
       >
-        <X className="h-4 w-4" />
+        {removing ? <Spinner className="h-4 w-4" /> : <X className="h-4 w-4" />}
       </button>
     </label>
   );
@@ -221,8 +223,9 @@ export function AddManualItemForm({ unitSystem }: { unitSystem: UnitSystem }) {
       <button
         type="submit"
         disabled={pending}
-        className="rounded-lg bg-brand px-3 py-1.5 text-sm font-medium text-brand-foreground disabled:opacity-60"
+        className="flex items-center gap-1.5 rounded-lg bg-brand px-3 py-1.5 text-sm font-medium text-brand-foreground disabled:cursor-wait disabled:opacity-60"
       >
+        {pending && <Spinner className="h-3.5 w-3.5" />}
         Add
       </button>
     </form>

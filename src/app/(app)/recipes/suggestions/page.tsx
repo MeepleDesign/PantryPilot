@@ -1,3 +1,4 @@
+import Form from "next/form";
 import Link from "next/link";
 import { Sparkles } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
@@ -10,6 +11,8 @@ import { computeRecipeMatches } from "@/lib/pantry-match";
 import { computeExpiringCounts, matchesMethod } from "@/lib/recipe-suggestions";
 import type { SuggestionMethod } from "@/lib/recipe-suggestions";
 import type { Recipe } from "@/lib/types";
+import { withStockPhoto } from "@/lib/stock-recipe-photos";
+import { SubmitButton } from "@/components/submit-button";
 
 const SUGGESTION_LIMIT = 24;
 
@@ -30,7 +33,7 @@ export default async function RecipeSuggestionsPage({
     .or(`household_id.is.null,household_id.eq.${household.id}`)
     .order("name");
   if (error) throw new Error(error.message);
-  const recipes = (rawRecipes as Recipe[] | null) ?? [];
+  const recipes = ((rawRecipes as Recipe[] | null) ?? []).map(withStockPhoto);
 
   const recipeIds = recipes.map((r) => r.id);
   const [{ data: recipeIngredients }, { data: pantryItems }, { data: ratingRows }] =
@@ -118,7 +121,7 @@ export default async function RecipeSuggestionsPage({
         </Link>
       </div>
 
-      <form method="get" className="mb-6 flex flex-wrap gap-2">
+      <Form action="/recipes/suggestions" className="mb-6 flex flex-wrap gap-2">
         <input type="hidden" name="mode" value={mode} />
         <select
           name="cuisine"
@@ -141,13 +144,8 @@ export default async function RecipeSuggestionsPage({
           <option value="multicooker">Multicooker ({household.cooking_machine})</option>
           <option value="manual">Manual / stovetop</option>
         </select>
-        <button
-          type="submit"
-          className="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-brand-foreground hover:bg-brand-dark"
-        >
-          Apply
-        </button>
-      </form>
+        <SubmitButton className="gap-1.5 rounded-lg bg-brand px-4 py-2 text-sm font-medium text-brand-foreground hover:bg-brand-dark">Apply</SubmitButton>
+      </Form>
 
       {suggestions.length === 0 ? (
         <div className="rounded-xl border border-dashed border-border">

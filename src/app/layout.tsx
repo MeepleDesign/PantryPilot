@@ -1,6 +1,8 @@
+import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { ToastProvider } from "@/components/toast";
+import { NavigationFeedback } from "@/components/navigation-feedback";
 import { ThemeScript } from "@/components/theme-script";
 import { siteUrl } from "@/lib/site-url";
 import "./globals.css";
@@ -52,6 +54,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <ThemeScript />
       </head>
       <body className="min-h-full flex flex-col bg-background text-foreground">
+        <Suspense fallback={null}>
+          <NavigationFeedback />
+        </Suspense>
         <ToastProvider>{children}</ToastProvider>
       </body>
     </html>

@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/page-header";
 import { LinkButton } from "@/components/link-button";
 import { RecipeDiscovery } from "@/components/recipe-discovery";
 import { computeRecipeMatches } from "@/lib/pantry-match";
+import { withStockPhoto } from "@/lib/stock-recipe-photos";
 
 export default async function RecipesPage() {
   const supabase = await createClient();
@@ -28,7 +29,7 @@ export default async function RecipesPage() {
   const recipes = (rawRecipes ?? []).map((r) =>
     overrideByRecipe[r.id]
       ? { ...r, image_url: overrideByRecipe[r.id], image_is_stock: false }
-      : r,
+      : withStockPhoto(r),
   );
 
   const recipeIds = (recipes ?? []).map((r) => r.id);

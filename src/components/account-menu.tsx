@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { User, Settings, CreditCard, LogOut, Snowflake, HeartPulse } from "lucide-react";
 import { signOut } from "@/app/login/actions";
+import { SubmitButton } from "@/components/submit-button";
 import { AvatarGlyph } from "@/components/avatar-glyph";
 import { getAvatarBackgroundCss } from "@/lib/avatar-backgrounds";
 
@@ -117,13 +118,12 @@ export function AccountMenu({
           </div>
           <div className="border-t border-border py-1">
             <form action={signOut}>
-              <button
-                type="submit"
-                className="flex w-full items-center gap-2.5 px-4 py-2 text-left text-sm text-danger hover:bg-danger/10"
+              <SubmitButton
+                icon={<LogOut className="h-4 w-4" strokeWidth={2} />}
+                className="w-full gap-2.5 px-4 py-2 text-left text-sm text-danger hover:bg-danger/10"
               >
-                <LogOut className="h-4 w-4" strokeWidth={2} />
                 Sign out
-              </button>
+              </SubmitButton>
             </form>
           </div>
         </div>

@@ -150,10 +150,106 @@ export async function updateMealPlanBatch(id: string, batch_multiplier: number) 
   revalidatePath("/shopping-list");
 }
 
-export async function removeMealPlanEntry(id: string) {
+type RemovedEntryRow = {
+  id: string;
+  plan_date: string;
+  meal_slot: MealSlot;
+  recipe_id: string | null;
+  batch_multiplier: number;
+  cooked: boolean;
+  cooked_at: string | null;
+  created_by: string | null;
+  side_of: string | null;
+  batch_id: string | null;
+  batch_qty: number | null;
+};
+
+/** Everything needed to put a removed planner entry back. */
+export type RemovedMealPlanEntry = {
+  entries: RemovedEntryRow[];
+  batchLinks: { batchId: string; entryId: string }[];
+};
+
+/**
+ * Remove an entry from the plan. The database also deletes its sides and
+ * unlinks any batch logged from it, so both are returned for
+ * restoreMealPlanEntry to undo.
+ */
+export async function removeMealPlanEntry(id: string): Promise<RemovedMealPlanEntry> {
   const supabase = await createClient();
-  const { error } = await supabase.from("meal_plan_entries").delete().eq("id", id);
+  const { household } = await getCurrentHousehold();
+  const columns =
+    "id, plan_date, meal_slot, recipe_id, batch_multiplier, cooked, cooked_at, created_by, side_of, batch_id, batch_qty";
+
+  const [main, sides] = await Promise.all([
+    supabase.from("meal_plan_entries").select(columns).eq("household_id", household.id).eq("id", id),
+    supabase
+      .from("meal_plan_entries")
+      .select(columns)
+      .eq("household_id", household.id)
+      .eq("side_of", id),
+  ]);
+  const readError = main.error ?? sides.error;
+  if (readError) throw new Error(readError.message);
+  const entries = [...(main.data ?? []), ...(sides.data ?? [])] as RemovedEntryRow[];
+
+  const { data: batches, error: batchError } = await supabase
+    .from("meal_batches")
+    .select("id, meal_plan_entry_id")
+    .eq("household_id", household.id)
+    .in("meal_plan_entry_id", [id, ...entries.map((e) => e.id)]);
+  if (batchError) throw new Error(batchError.message);
+
+  const { error } = await supabase
+    .from("meal_plan_entries")
+    .delete()
+    .eq("household_id", household.id)
+    .eq("id", id);
   if (error) throw new Error(error.message);
+
+  revalidatePath("/planner");
+  revalidatePath("/dashboard");
+  revalidatePath("/shopping-list");
+  return {
+    entries,
+    batchLinks: (batches ?? []).map((b) => ({ batchId: b.id, entryId: b.meal_plan_entry_id })),
+  };
+}
+
+/** Undo removeMealPlanEntry. */
+export async function restoreMealPlanEntry(removed: RemovedMealPlanEntry) {
+  const supabase = await createClient();
+  const { household } = await getCurrentHousehold();
+
+  // Columns are listed one by one because `removed` comes from the browser;
+  // the household is always the signed-in one.
+  const { error } = await supabase.from("meal_plan_entries").insert(
+    removed.entries.map((e) => ({
+      id: e.id,
+      household_id: household.id,
+      plan_date: e.plan_date,
+      meal_slot: e.meal_slot,
+      recipe_id: e.recipe_id,
+      batch_multiplier: e.batch_multiplier,
+      cooked: e.cooked,
+      cooked_at: e.cooked_at,
+      created_by: e.created_by,
+      side_of: e.side_of,
+      batch_id: e.batch_id,
+      batch_qty: e.batch_qty,
+    })),
+  );
+  if (error) throw new Error(error.message);
+
+  for (const link of removed.batchLinks) {
+    const { error: linkError } = await supabase
+      .from("meal_batches")
+      .update({ meal_plan_entry_id: link.entryId })
+      .eq("household_id", household.id)
+      .eq("id", link.batchId);
+    if (linkError) throw new Error(linkError.message);
+  }
+
   revalidatePath("/planner");
   revalidatePath("/dashboard");
   revalidatePath("/shopping-list");

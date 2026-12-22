@@ -17,6 +17,7 @@ import { getCommunityRatings, getCommunityHouseholdNames } from "@/lib/community
 import { getKnownPrices } from "@/lib/actions/ingredient-prices";
 import { estimateRecipeCost } from "@/lib/recipe-cost";
 import { formatMoney } from "@/lib/currency";
+import { withStockPhoto } from "@/lib/stock-recipe-photos";
 
 export default async function RecipeDetailPage({ params }: PageProps<"/recipes/[id]">) {
   const { id } = await params;
@@ -40,7 +41,7 @@ export default async function RecipeDetailPage({ params }: PageProps<"/recipes/[
     .maybeSingle();
   const recipe = photoOverride
     ? { ...rawRecipe, image_url: photoOverride.image_url, image_is_stock: false }
-    : rawRecipe;
+    : withStockPhoto(rawRecipe);
 
   const ingredients = [...recipe.recipe_ingredients].sort(
     (a, b) => a.sort_order - b.sort_order,
@@ -159,7 +160,7 @@ export default async function RecipeDetailPage({ params }: PageProps<"/recipes/[
               recipeId={id}
               isOwner={isOwner}
               isShared={recipe.is_shared}
-              hasImage={!!recipe.image_url}
+              hasImage={!!recipe.image_url && !recipe.image_is_stock}
             />
           </div>
 
