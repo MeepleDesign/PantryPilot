@@ -3,6 +3,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentHousehold } from "@/lib/current-household";
 import { revalidatePath } from "next/cache";
+import { findAvatarPicture, type AvatarPictureId } from "@/lib/avatar-pictures";
 
 export async function updateHouseholdSettings(input: {
   name: string;
@@ -60,7 +61,7 @@ export async function updateProfileSettings(input: {
   revalidatePath("/shopping-list/spending");
 }
 
-/** A photo and an icon are mutually exclusive — setting one clears the other. */
+/** A photo and a picked picture are mutually exclusive — setting one clears the other. */
 export async function updateAvatarPhoto(avatarUrl: string | null) {
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getUser();
@@ -75,26 +76,17 @@ export async function updateAvatarPhoto(avatarUrl: string | null) {
   revalidatePath("/profile", "layout");
 }
 
-export async function updateAvatarEmoji(emoji: string | null) {
+/** Pass null to go back to initials. */
+export async function updateAvatarPicture(id: AvatarPictureId | null) {
+  if (id !== null && !findAvatarPicture(id)) throw new Error("Unknown picture");
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) throw new Error("Not authenticated");
 
   const { error } = await supabase
     .from("profiles")
-    .update({ avatar_emoji: emoji, avatar_url: null })
+    .update({ avatar_emoji: id, avatar_url: null })
     .eq("user_id", auth.user.id);
-  if (error) throw new Error(error.message);
-
-  revalidatePath("/profile", "layout");
-}
-
-export async function updateAvatarBackground(bg: string | null) {
-  const supabase = await createClient();
-  const { data: auth } = await supabase.auth.getUser();
-  if (!auth.user) throw new Error("Not authenticated");
-
-  const { error } = await supabase.from("profiles").update({ avatar_bg: bg }).eq("user_id", auth.user.id);
   if (error) throw new Error(error.message);
 
   revalidatePath("/profile", "layout");

@@ -1,119 +1,15 @@
-import dns from "dns/promises";
+import { fetchHtml } from "@/lib/safe-fetch";
+import { asText, collectJsonLdNodes, type JsonLdNode } from "@/lib/json-ld";
 import type { ExtractedRecipe } from "@/lib/recipe-extraction-types";
 import type { RecipeCourse } from "@/lib/types";
 
-const FETCH_TIMEOUT_MS = 10_000;
-const MAX_RESPONSE_BYTES = 5_000_000;
 const USER_AGENT = "PantryNavigatorBot/1.0 (+https://pantrynavigator.com; recipe import)";
-
-function isPrivateIp(ip: string): boolean {
-  if (ip.includes(":")) {
-    // IPv6: loopback, unique local (fc00::/7), link-local (fe80::/10)
-    const lower = ip.toLowerCase();
-    return (
-      lower === "::1" ||
-      lower.startsWith("fc") ||
-      lower.startsWith("fd") ||
-      lower.startsWith("fe8") ||
-      lower.startsWith("fe9") ||
-      lower.startsWith("fea") ||
-      lower.startsWith("feb")
-    );
-  }
-  const parts = ip.split(".").map(Number);
-  if (parts.length !== 4 || parts.some(Number.isNaN)) return true;
-  const [a, b] = parts;
-  return (
-    a === 10 ||
-    a === 127 ||
-    a === 0 ||
-    (a === 169 && b === 254) ||
-    (a === 172 && b >= 16 && b <= 31) ||
-    (a === 192 && b === 168)
-  );
-}
-
-async function assertSafeUrl(url: URL): Promise<void> {
-  if (url.protocol !== "http:" && url.protocol !== "https:") {
-    throw new Error("Only http/https URLs are supported.");
-  }
-  const { address } = await dns.lookup(url.hostname);
-  if (isPrivateIp(address)) {
-    throw new Error("That URL can't be imported.");
-  }
-}
-
-async function fetchHtml(url: URL): Promise<string> {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
-  try {
-    const res = await fetch(url, {
-      signal: controller.signal,
-      redirect: "follow",
-      headers: { "User-Agent": USER_AGENT, Accept: "text/html" },
-    });
-    if (!res.ok) throw new Error(`The site responded with an error (${res.status}).`);
-    const contentType = res.headers.get("content-type") ?? "";
-    if (!contentType.includes("html")) throw new Error("That URL doesn't look like a web page.");
-
-    const reader = res.body?.getReader();
-    if (!reader) return await res.text();
-    const chunks: Uint8Array[] = [];
-    let total = 0;
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      total += value.length;
-      if (total > MAX_RESPONSE_BYTES) throw new Error("That page is too large to import.");
-      chunks.push(value);
-    }
-    return Buffer.concat(chunks).toString("utf-8");
-  } finally {
-    clearTimeout(timeout);
-  }
-}
-
-type JsonLdNode = Record<string, unknown>;
-
-function collectJsonLdNodes(html: string): JsonLdNode[] {
-  const nodes: JsonLdNode[] = [];
-  const scriptRegex =
-    /<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi;
-  let match: RegExpExecArray | null;
-  while ((match = scriptRegex.exec(html))) {
-    try {
-      const parsed = JSON.parse(match[1].trim());
-      const items = Array.isArray(parsed) ? parsed : [parsed];
-      for (const item of items) {
-        if (item && typeof item === "object") {
-          if (Array.isArray((item as JsonLdNode)["@graph"])) {
-            nodes.push(...((item as JsonLdNode)["@graph"] as JsonLdNode[]));
-          } else {
-            nodes.push(item as JsonLdNode);
-          }
-        }
-      }
-    } catch {
-      // Malformed JSON-LD block, skip it.
-    }
-  }
-  return nodes;
-}
 
 function isRecipeNode(node: JsonLdNode): boolean {
   const type = node["@type"];
   if (typeof type === "string") return type.toLowerCase() === "recipe";
   if (Array.isArray(type)) return type.some((t) => typeof t === "string" && t.toLowerCase() === "recipe");
   return false;
-}
-
-function asText(value: unknown): string | null {
-  if (typeof value === "string") return value.trim() || null;
-  if (Array.isArray(value)) return asText(value[0]);
-  if (value && typeof value === "object" && "name" in (value as JsonLdNode)) {
-    return asText((value as JsonLdNode).name);
-  }
-  return null;
 }
 
 function stripHtml(s: string): string {
@@ -256,9 +152,8 @@ export async function extractRecipeFromUrl(rawUrl: string): Promise<ExtractedRec
   } catch {
     throw new Error("That doesn't look like a valid URL.");
   }
-  await assertSafeUrl(url);
 
-  const html = await fetchHtml(url);
+  const html = await fetchHtml(url, USER_AGENT);
   const nodes = collectJsonLdNodes(html);
   const recipe = nodes.find(isRecipeNode);
 

@@ -1,235 +1,177 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import Image from "next/image";
-import { Camera, X, Smile } from "lucide-react";
+import { useRef, useState } from "react";
+import { Camera, X } from "lucide-react";
+import { AvatarPicture, UserAvatar } from "@/components/avatar-picture";
 import { Spinner } from "@/components/spinner";
 import { useToast } from "@/components/toast";
+import { updateAvatarPhoto, updateAvatarPicture } from "@/lib/actions/settings";
+import { AVATAR_PICTURES, type AvatarPictureId } from "@/lib/avatar-pictures";
 import { createClient } from "@/lib/supabase/client";
-import { updateAvatarPhoto, updateAvatarEmoji, updateAvatarBackground } from "@/lib/actions/settings";
-import { AVATAR_EMOJIS } from "@/lib/avatar-emojis";
-import { AVATAR_CHARACTERS } from "@/lib/avatar-characters";
-import { AVATAR_BACKGROUNDS, getAvatarBackgroundCss } from "@/lib/avatar-backgrounds";
-import { AvatarGlyph } from "@/components/avatar-glyph";
 
 const MAX_SIZE_MB = 5;
 
 export function AvatarUpload({
   userId,
   avatarUrl,
-  avatarEmoji,
-  avatarBg,
+  avatarPicture,
   initials,
 }: {
   userId: string;
   avatarUrl: string | null;
-  avatarEmoji: string | null;
-  avatarBg: string | null;
+  avatarPicture: string | null;
   initials: string;
 }) {
   const [url, setUrl] = useState(avatarUrl);
-  const [emoji, setEmoji] = useState(avatarEmoji);
-  const [bg, setBg] = useState(avatarBg);
+  const [picture, setPicture] = useState(avatarPicture);
   const [pending, setPending] = useState(false);
-  const [pickerOpen, setPickerOpen] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
+  const [error, setError] = useState<string | null>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
   const showToast = useToast();
 
-  useEffect(() => {
-    function handleClick(e: MouseEvent) {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        setPickerOpen(false);
-      }
-    }
-    document.addEventListener("mousedown", handleClick);
-    return () => document.removeEventListener("mousedown", handleClick);
-  }, []);
-
-  async function handleFile(file: File | null) {
-    if (!file) return;
-    if (!file.type.startsWith("image/")) {
-      showToast("Please choose an image file.");
-      return;
-    }
-    if (file.size > MAX_SIZE_MB * 1024 * 1024) {
-      showToast(`Image is too large — please pick one under ${MAX_SIZE_MB}MB.`);
-      return;
-    }
-
+  /** Runs a change, then closes. Problems show in the dialog, which covers toasts. */
+  async function change(save: () => Promise<{ url: string | null; picture: string | null }>) {
     setPending(true);
+    setError(null);
     try {
-      const supabase = createClient();
-      const ext = file.name.split(".").pop() ?? "jpg";
-      const path = `${userId}/${crypto.randomUUID()}.${ext}`;
-      const { error: uploadError } = await supabase.storage
-        .from("avatars")
-        .upload(path, file, { upsert: true });
-      if (uploadError) throw new Error(uploadError.message);
-
-      const { data: publicUrlData } = supabase.storage.from("avatars").getPublicUrl(path);
-      await updateAvatarPhoto(publicUrlData.publicUrl);
-      setUrl(publicUrlData.publicUrl);
-      setEmoji(null);
+      const next = await save();
+      setUrl(next.url);
+      setPicture(next.picture);
+      dialog.current?.close();
       showToast("Profile picture updated");
-    } catch (e) {
-      showToast(e instanceof Error ? e.message : "Couldn't upload that photo.");
-    } finally {
-      setPending(false);
-      if (fileInputRef.current) fileInputRef.current.value = "";
-    }
-  }
-
-  async function handlePickIcon(choice: string) {
-    setPending(true);
-    try {
-      await updateAvatarEmoji(choice);
-      setEmoji(choice);
-      setUrl(null);
-      setPickerOpen(false);
-      showToast("Profile icon updated");
-    } catch (e) {
-      showToast(e instanceof Error ? e.message : "Couldn't set that icon.");
+    } catch {
+      setError("Couldn't save that. Check your connection and try again.");
     } finally {
       setPending(false);
     }
   }
 
-  async function handlePickBg(id: string) {
-    setPending(true);
-    try {
-      await updateAvatarBackground(id);
-      setBg(id);
-      showToast("Profile background updated");
-    } catch (e) {
-      showToast(e instanceof Error ? e.message : "Couldn't set that background.");
-    } finally {
-      setPending(false);
+  function handleFile(file: File | undefined) {
+    if (fileInput.current) fileInput.current.value = "";
+    if (!file) return;
+    if (!file.type.startsWith("image/")) return setError("Please choose an image file.");
+    if (file.size > MAX_SIZE_MB * 1024 * 1024) {
+      return setError(`That photo is too large. Choose one under ${MAX_SIZE_MB}MB.`);
     }
+    void change(async () => {
+      const bucket = createClient().storage.from("avatars");
+      const path = `${userId}/${crypto.randomUUID()}.${file.name.split(".").pop() ?? "jpg"}`;
+      const { error: uploadError } = await bucket.upload(path, file, { upsert: true });
+      if (uploadError) throw uploadError;
+      const { publicUrl } = bucket.getPublicUrl(path).data;
+      await updateAvatarPhoto(publicUrl);
+      return { url: publicUrl, picture: null };
+    });
   }
 
-  async function handleRemove() {
-    setPending(true);
-    try {
-      await updateAvatarPhoto(null);
-      setUrl(null);
-      setEmoji(null);
-      showToast("Profile picture removed");
-    } catch (e) {
-      showToast(e instanceof Error ? e.message : "Couldn't remove that photo.");
-    } finally {
-      setPending(false);
-    }
-  }
+  const pick = (id: AvatarPictureId | null) =>
+    change(async () => {
+      await updateAvatarPicture(id);
+      return { url: null, picture: id };
+    });
 
   return (
-    <div ref={containerRef} className="relative">
-      <div
-        className="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand text-lg font-semibold text-brand-foreground shadow-sm ring-4 ring-brand/15"
-        style={{ background: emoji ? getAvatarBackgroundCss(bg) : undefined }}
-      >
-        {url ? (
-          <Image src={url} alt="" fill className="object-cover" unoptimized />
-        ) : emoji ? (
-          <AvatarGlyph value={emoji} className="h-full w-full text-2xl" />
-        ) : (
-          initials
-        )}
-        {pending && (
-          <div className="absolute inset-0 flex items-center justify-center bg-background/60">
-            <Spinner className="h-5 w-5" />
-          </div>
-        )}
-      </div>
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept="image/*"
-        className="hidden"
-        onChange={(e) => handleFile(e.target.files?.[0] ?? null)}
-      />
+    <>
       <button
         type="button"
-        disabled={pending}
-        onClick={() => fileInputRef.current?.click()}
-        aria-label="Upload a profile photo"
-        title="Upload a photo"
-        className="absolute -bottom-1 -right-6 flex h-6 w-6 items-center justify-center rounded-full border border-border bg-surface text-muted shadow-sm hover:text-foreground disabled:cursor-wait"
+        onClick={() => {
+          setError(null);
+          dialog.current?.showModal();
+        }}
+        className="group flex shrink-0 flex-col items-center gap-2 text-sm font-medium text-brand-dark"
       >
-        <Camera className="h-3.5 w-3.5" />
+        <UserAvatar
+          photoUrl={url}
+          picture={picture}
+          initials={initials}
+          className="h-24 w-24 text-3xl shadow-sm transition-transform group-hover:scale-105"
+        />
+        Change picture
       </button>
-      <button
-        type="button"
-        disabled={pending}
-        onClick={() => setPickerOpen((o) => !o)}
-        aria-label="Choose an icon or character"
-        title="Choose an icon or character"
-        className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full border border-border bg-surface text-muted shadow-sm hover:text-foreground disabled:cursor-wait"
-      >
-        <Smile className="h-3.5 w-3.5" />
-      </button>
-      {(url || emoji) && (
-        <button
-          type="button"
-          disabled={pending}
-          onClick={handleRemove}
-          aria-label="Remove profile picture"
-          className="absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full border border-border bg-surface text-muted shadow-sm hover:text-danger disabled:cursor-wait"
-        >
-          <X className="h-3 w-3" />
-        </button>
-      )}
 
-      {pickerOpen && (
-        <div className="absolute left-0 top-16 z-30 w-64 rounded-xl border border-border bg-surface p-3 shadow-lg">
-          <p className="mb-2 text-xs font-medium text-muted">Cartoon characters</p>
-          <div className="mb-3 grid grid-cols-6 gap-1.5">
-            {AVATAR_CHARACTERS.map((c) => (
-              <button
-                key={c.id}
-                type="button"
-                disabled={pending}
-                onClick={() => handlePickIcon(c.id)}
-                title={c.label}
-                className="flex h-8 w-8 items-center justify-center rounded-full hover:bg-background disabled:cursor-wait"
-              >
-                <AvatarGlyph value={c.id} className="h-7 w-7" />
-              </button>
-            ))}
+      <dialog
+        ref={dialog}
+        aria-labelledby="avatar-dialog-title"
+        onClick={(e) => {
+          if (e.target === e.currentTarget && !pending) dialog.current?.close();
+        }}
+        onCancel={(e) => {
+          if (pending) e.preventDefault();
+        }}
+        className="m-auto w-[min(26rem,calc(100vw-2rem))] rounded-2xl bg-surface p-0 text-foreground shadow-xl backdrop:bg-black/50"
+      >
+        <div className="p-5">
+          <div className="mb-4 flex items-center justify-between">
+            <h2 id="avatar-dialog-title" className="text-lg font-semibold">
+              Choose your picture
+            </h2>
+            <button
+              type="button"
+              disabled={pending}
+              onClick={() => dialog.current?.close()}
+              aria-label="Close"
+              className="-m-2 rounded-lg p-2 text-muted hover:text-foreground"
+            >
+              <X className="h-5 w-5" />
+            </button>
           </div>
-          <p className="mb-2 text-xs font-medium text-muted">Background</p>
-          <div className="mb-3 grid grid-cols-8 gap-1.5">
-            {AVATAR_BACKGROUNDS.map((b) => (
-              <button
-                key={b.id}
-                type="button"
-                disabled={pending}
-                onClick={() => handlePickBg(b.id)}
-                title={b.label}
-                aria-label={b.label}
-                className={`h-6 w-6 rounded-full ring-offset-2 ring-offset-surface disabled:cursor-wait ${
-                  (bg ?? "cream") === b.id ? "ring-2 ring-brand" : "ring-1 ring-border"
-                }`}
-                style={{ background: b.css }}
-              />
-            ))}
+
+          <div className="grid grid-cols-4 gap-3">
+            {AVATAR_PICTURES.map((p) => {
+              const selected = !url && picture === p.id;
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  disabled={pending}
+                  onClick={() => pick(p.id)}
+                  aria-label={p.label}
+                  aria-pressed={selected}
+                  title={p.label}
+                  className={`aspect-square overflow-hidden rounded-full ring-offset-2 ring-offset-surface transition-transform hover:scale-105 disabled:cursor-wait disabled:opacity-60 ${
+                    selected ? "ring-[3px] ring-brand" : ""
+                  }`}
+                >
+                  <AvatarPicture id={p.id} className="h-full w-full" />
+                </button>
+              );
+            })}
           </div>
-          <p className="mb-2 text-xs font-medium text-muted">Emoji</p>
-          <div className="grid grid-cols-8 gap-1">
-            {AVATAR_EMOJIS.map((e) => (
-              <button
-                key={e}
-                type="button"
-                disabled={pending}
-                onClick={() => handlePickIcon(e)}
-                className="flex h-7 w-7 items-center justify-center rounded-lg text-lg hover:bg-background disabled:cursor-wait"
-              >
-                {e}
-              </button>
-            ))}
+
+          <input
+            ref={fileInput}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={(e) => handleFile(e.target.files?.[0])}
+          />
+          <div className="mt-5 flex gap-3">
+            <button
+              type="button"
+              disabled={pending}
+              onClick={() => fileInput.current?.click()}
+              className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-brand px-3 py-3 text-sm font-medium text-brand-foreground hover:bg-brand-dark disabled:cursor-wait disabled:opacity-60"
+            >
+              {pending ? <Spinner className="h-4 w-4" /> : <Camera className="h-4 w-4" />}
+              Upload a photo
+            </button>
+            <button
+              type="button"
+              disabled={pending}
+              onClick={() => pick(null)}
+              className="flex-1 rounded-xl border border-border px-3 py-3 text-sm font-medium hover:bg-background disabled:cursor-wait disabled:opacity-60"
+            >
+              Use my initials
+            </button>
           </div>
+          {error && (
+            <p role="alert" className="mt-3 text-sm text-danger">
+              {error}
+            </p>
+          )}
         </div>
-      )}
-    </div>
+      </dialog>
+    </>
   );
 }

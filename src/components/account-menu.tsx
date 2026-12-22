@@ -2,32 +2,22 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { User, Settings, CreditCard, LogOut, Snowflake, HeartPulse } from "lucide-react";
 import { signOut } from "@/app/login/actions";
 import { SubmitButton } from "@/components/submit-button";
-import { AvatarGlyph } from "@/components/avatar-glyph";
-import { getAvatarBackgroundCss } from "@/lib/avatar-backgrounds";
-
-function initialsOf(name: string) {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "?";
-  if (parts.length === 1) return parts[0][0].toUpperCase();
-  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-}
+import { UserAvatar } from "@/components/avatar-picture";
+import { initialsOf } from "@/lib/avatar-pictures";
 
 export function AccountMenu({
   displayName,
   householdName,
   avatarUrl,
-  avatarEmoji,
-  avatarBg,
+  avatarPicture,
 }: {
   displayName: string;
   householdName: string;
   avatarUrl?: string | null;
-  avatarEmoji?: string | null;
-  avatarBg?: string | null;
+  avatarPicture?: string | null;
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -52,18 +42,16 @@ export function AccountMenu({
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className="relative flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-brand text-sm font-semibold text-brand-foreground shadow-sm transition-opacity hover:opacity-90"
+        className="block rounded-full shadow-sm transition-opacity hover:opacity-90"
         aria-label="Account menu"
         aria-expanded={open}
-        style={{ background: avatarEmoji ? getAvatarBackgroundCss(avatarBg) : undefined }}
       >
-        {avatarUrl ? (
-          <Image src={avatarUrl} alt="" fill className="object-cover" unoptimized />
-        ) : avatarEmoji ? (
-          <AvatarGlyph value={avatarEmoji} className="h-full w-full text-lg" />
-        ) : (
-          initialsOf(displayName)
-        )}
+        <UserAvatar
+          photoUrl={avatarUrl}
+          picture={avatarPicture}
+          initials={initialsOf(displayName)}
+          className="h-9 w-9 text-sm"
+        />
       </button>
 
       {open && (

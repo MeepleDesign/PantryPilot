@@ -1,25 +1,20 @@
 import { getCurrentHousehold } from "@/lib/current-household";
 import { ProfileSettingsForm } from "@/components/settings-forms";
 import { AvatarUpload } from "@/components/avatar-upload";
+import { initialsOf } from "@/lib/avatar-pictures";
 
 export default async function ProfilePage() {
   const { profile, household } = await getCurrentHousehold();
   const name = profile.display_name ?? "You";
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  const initials =
-    parts.length > 1
-      ? (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
-      : (parts[0]?.[0] ?? "?").toUpperCase();
 
   return (
     <div className="mx-auto max-w-xl space-y-8">
-      <div className="flex items-center gap-8">
+      <div className="flex items-center gap-5">
         <AvatarUpload
           userId={profile.user_id}
           avatarUrl={profile.avatar_url}
-          avatarEmoji={profile.avatar_emoji}
-          avatarBg={profile.avatar_bg}
-          initials={initials}
+          avatarPicture={profile.avatar_emoji}
+          initials={initialsOf(name)}
         />
         <div className="min-w-0">
           <h1 className="text-2xl font-semibold tracking-tight">My Profile</h1>

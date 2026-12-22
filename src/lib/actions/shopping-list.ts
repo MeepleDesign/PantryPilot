@@ -5,6 +5,8 @@ import { getCurrentHousehold } from "@/lib/current-household";
 import { revalidatePath } from "next/cache";
 import { normaliseIngredient as normalise } from "@/lib/ingredient-match";
 import { usualProductStore } from "@/lib/supermarket-links";
+import { nameFromHtml } from "@/lib/product-link";
+import { fetchHtml } from "@/lib/safe-fetch";
 
 /**
  * Recalculate the shopping list from all not-yet-cooked meal plan entries,
@@ -270,6 +272,21 @@ export async function toggleShoppingItem(id: string, ticked: boolean) {
   }
 
   revalidatePath("/shopping-list");
+}
+
+/**
+ * Reads a product's name from its web page. Null when the shop won't let us
+ * (most big UK supermarkets refuse automated visits), so the person types it.
+ */
+export async function lookUpProductName(link: string): Promise<string | null> {
+  await getCurrentHousehold(); // signed-in people only
+  try {
+    const url = new URL(link);
+    if (url.protocol !== "https:") return null;
+    return nameFromHtml(await fetchHtml(url, "PantryNavigatorBot/1.0 (+https://pantrynavigator.com)"));
+  } catch {
+    return null;
+  }
 }
 
 /**

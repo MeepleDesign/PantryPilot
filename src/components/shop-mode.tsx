@@ -14,9 +14,14 @@ import {
 } from "lucide-react";
 import { Spinner } from "@/components/spinner";
 import { useToast } from "@/components/toast";
-import { saveUsualProduct, toggleShoppingItem } from "@/lib/actions/shopping-list";
+import {
+  lookUpProductName,
+  saveUsualProduct,
+  toggleShoppingItem,
+} from "@/lib/actions/shopping-list";
 import { aisleFor, groupByAisle } from "@/lib/aisles";
 import { formatMoney } from "@/lib/currency";
+import { parsePastedLink } from "@/lib/product-link";
 import { buildItemUrl, hasDirectSearch, type UsualProduct } from "@/lib/supermarket-links";
 import type { Region, ShoppingListItem } from "@/lib/types";
 
@@ -412,13 +417,52 @@ function UsualProductForm({
 }) {
   const showToast = useToast();
   const [pending, startTransition] = useTransition();
+  const [link, setLink] = useState(usual?.url ?? "");
+  const [name, setName] = useState(usual?.name ?? "");
+  // The name box appears once there is something to put in it, or on request.
+  const [showName, setShowName] = useState(usual !== null);
+  const [lookup, setLookup] = useState<"idle" | "looking" | "found" | "failed">("idle");
+  const latestLink = useRef(link);
+  // The name that came from a link, not typed: cleared if a new link has none.
+  const linkedName = useRef(name);
+  const nameInput = useRef<HTMLInputElement>(null);
 
-  function store(name: string, url: string) {
+  async function handleLink(text: string) {
+    const pasted = parsePastedLink(text);
+    // Keep half-typed text as it is; swap in the clean address once there is one.
+    const next = pasted && text !== pasted.url && /\s/.test(text.trim()) ? pasted.url : text;
+    setLink(next);
+    latestLink.current = next;
+    if (!pasted) return setLookup("idle");
+
+    if (pasted.name) {
+      setName(pasted.name);
+      linkedName.current = pasted.name;
+      setShowName(true);
+      return setLookup("found");
+    }
+    // Wait for typing to stop, so each keystroke isn't a request.
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    if (latestLink.current !== next) return;
+    setLookup("looking");
+    const found = await lookUpProductName(pasted.url).catch(() => null);
+    if (latestLink.current !== next) return;
+    setShowName(true);
+    if (found) setName(found);
+    else {
+      const previous = linkedName.current;
+      setName((current) => (current === previous ? "" : current));
+    }
+    linkedName.current = found ?? "";
+    setLookup(found ? "found" : "failed");
+  }
+
+  function store(productName: string, url: string) {
     startTransition(async () => {
       try {
         await saveUsualProduct({
           ingredient_name: item.ingredient_name,
-          product_name: name,
+          product_name: productName,
           product_url: url,
         });
         onClose();
@@ -428,45 +472,74 @@ function UsualProductForm({
     });
   }
 
+  const pastedUrl = parsePastedLink(link)?.url;
+  const badLink = link.trim() !== "" && !pastedUrl;
   const field = "mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 text-base";
   return (
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        const data = new FormData(e.currentTarget);
-        store(String(data.get("name")), String(data.get("url")));
+        if (!badLink) store(name, pastedUrl ?? "");
       }}
       className="mt-4 w-full space-y-3 rounded-xl border border-border p-4 text-left text-sm"
     >
       <label className="block font-medium">
-        Product name
+        Paste the product link
         <input
-          name="name"
-          required
           autoFocus
-          maxLength={200}
-          defaultValue={usual?.name ?? ""}
-          placeholder="Brand and size"
+          inputMode="url"
+          autoCapitalize="none"
+          autoCorrect="off"
+          value={link}
+          onChange={(e) => handleLink(e.target.value)}
+          placeholder="From the shop's website or app"
           className={field}
         />
       </label>
-      <label className="block font-medium">
-        Link to it <span className="font-normal text-muted">(optional)</span>
-        <input
-          name="url"
-          type="url"
-          pattern="https://.*"
-          title="A web address starting with https://"
-          defaultValue={usual?.url ?? ""}
-          placeholder="https://"
-          className={field}
-        />
-      </label>
+      {badLink && <p className="text-muted">That doesn&apos;t look like a link yet.</p>}
+
+      <p role="status" className={lookup === "looking" || lookup === "failed" ? "text-muted" : "sr-only"}>
+        {lookup === "looking" && (
+          <span className="flex items-center gap-2">
+            <Spinner className="h-3.5 w-3.5" />
+            Finding the name…
+          </span>
+        )}
+        {lookup === "failed" && "This shop doesn't share the name, so please type it below."}
+        {lookup === "found" && "Name filled in"}
+      </p>
+
+      {showName ? (
+        <label className="block font-medium">
+          Product name
+          <input
+            ref={nameInput}
+            required
+            maxLength={200}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Brand and size"
+            className={field}
+          />
+        </label>
+      ) : (
+        <button
+          type="button"
+          onClick={() => {
+            setShowName(true);
+            setTimeout(() => nameInput.current?.focus());
+          }}
+          className="font-medium text-brand-dark underline underline-offset-2"
+        >
+          No link? Type the name
+        </button>
+      )}
+
       <div className="flex flex-wrap items-center gap-2">
         <button
           type="submit"
-          disabled={pending}
-          className="flex items-center gap-1.5 rounded-lg bg-brand px-4 py-2 font-medium text-brand-foreground disabled:cursor-wait disabled:opacity-60"
+          disabled={pending || badLink || !name.trim()}
+          className="flex items-center gap-1.5 rounded-lg bg-brand px-4 py-2 font-medium text-brand-foreground disabled:cursor-not-allowed disabled:opacity-50"
         >
           {pending && <Spinner className="h-3.5 w-3.5" />}
           Save
