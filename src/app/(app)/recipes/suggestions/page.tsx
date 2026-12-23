@@ -11,7 +11,7 @@ import { computeRecipeMatches } from "@/lib/pantry-match";
 import { computeExpiringCounts, matchesMethod } from "@/lib/recipe-suggestions";
 import type { SuggestionMethod } from "@/lib/recipe-suggestions";
 import type { Recipe } from "@/lib/types";
-import { withStockPhoto } from "@/lib/stock-recipe-photos";
+import { loadRecipePhotos } from "@/lib/recipe-photos";
 import { SubmitButton } from "@/components/submit-button";
 
 const SUGGESTION_LIMIT = 24;
@@ -33,7 +33,8 @@ export default async function RecipeSuggestionsPage({
     .or(`household_id.is.null,household_id.eq.${household.id}`)
     .order("name");
   if (error) throw new Error(error.message);
-  const recipes = ((rawRecipes as Recipe[] | null) ?? []).map(withStockPhoto);
+  const withPhoto = await loadRecipePhotos(household.id);
+  const recipes = ((rawRecipes as Recipe[] | null) ?? []).map((r) => withPhoto(r, r.id));
 
   const recipeIds = recipes.map((r) => r.id);
   const [{ data: recipeIngredients }, { data: pantryItems }, { data: ratingRows }] =

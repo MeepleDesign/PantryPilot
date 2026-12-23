@@ -46,6 +46,7 @@ export function GenerateWeekForm({
   const [swapNote, setSwapNote] = useState<{ date: string; text: string } | null>(null);
   const [confirmResult, setConfirmResult] = useState<ConfirmWeekResult | null>(null);
 
+  const filterCount = cuisines.length + wellnessTags.length;
   const labelByDate = new Map(dates.map((d) => [d.date, d.label]));
 
   function toggle(list: string[], setList: (v: string[]) => void, value: string) {
@@ -211,24 +212,29 @@ export function GenerateWeekForm({
             </label>
           </div>
 
-          {cuisineOptions.length > 0 && (
-            <div className="mb-3">
-              <p className="mb-1 text-xs font-medium text-foreground/75">Cuisine (optional)</p>
-              <MultiSelectChips values={cuisines} onChange={setCuisines} options={cuisineOptions} placeholder="Add a cuisine" />
+          <details className="mb-4">
+            <summary className="w-fit cursor-pointer text-sm font-medium">
+              More options
+              {filterCount > 0 && ` (${filterCount} chosen)`}
+            </summary>
+            <div className="mt-3 space-y-3">
+              {cuisineOptions.length > 0 && (
+                <div>
+                  <p className="mb-1 text-xs font-medium text-foreground/75">Cuisine</p>
+                  <MultiSelectChips values={cuisines} onChange={setCuisines} options={cuisineOptions} placeholder="Add a cuisine" />
+                </div>
+              )}
+              <div>
+                <p className="mb-1 text-xs font-medium text-foreground/75">Preferences</p>
+                <MultiSelectChips
+                  values={wellnessTags}
+                  onChange={setWellnessTags}
+                  options={wellnessTagOptions}
+                  placeholder="e.g. High protein, Quick"
+                />
+              </div>
             </div>
-          )}
-
-          {wellnessTagOptions.length > 0 && (
-            <div className="mb-3">
-              <p className="mb-1 text-xs font-medium text-foreground/75">Preferences (optional)</p>
-              <MultiSelectChips
-                values={wellnessTags}
-                onChange={setWellnessTags}
-                options={wellnessTagOptions}
-                placeholder="e.g. High protein, Quick"
-              />
-            </div>
-          )}
+          </details>
 
           <div className="mb-4">
             <p className="mb-1 text-xs font-medium text-foreground/75">Days</p>

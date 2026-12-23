@@ -11,7 +11,7 @@ import { WelcomeCard } from "@/components/welcome-card";
 import { RecipeImage } from "@/components/recipe-image";
 import { ProNudgeBanner } from "@/components/pro-nudge-banner";
 import { StockPhotoBadge } from "@/components/stock-photo-badge";
-import { withStockPhoto } from "@/lib/stock-recipe-photos";
+import { loadRecipePhotos } from "@/lib/recipe-photos";
 import { getKeyIngredientStatuses } from "@/lib/actions/key-ingredients";
 import { todayIsoForRegion } from "@/lib/local-date";
 import {
@@ -43,6 +43,7 @@ export default async function DashboardPage() {
     wasteRows,
     spendRows,
     keyIngredients,
+    withPhoto,
   ] = await Promise.all([
     supabase
       .from("meal_plan_entries")
@@ -87,6 +88,7 @@ export default async function DashboardPage() {
       .eq("household_id", household.id)
       .gte("purchased_at", monthStart.toISOString().slice(0, 10)),
     getKeyIngredientStatuses(),
+    loadRecipePhotos(household.id),
   ]);
 
   const allPantryItems = (pantryItems.data as PantryItem[] | null) ?? [];
@@ -127,8 +129,9 @@ export default async function DashboardPage() {
     : { data: [] };
   const batchRecipeById = new Map((batchRecipes ?? []).map((r) => [r.id, r]));
   const photoOf = (m: MealPlanEntry) => {
-    const recipe = m.recipes ?? batchRecipeById.get(m.batch?.recipe_id ?? "");
-    return recipe ? withStockPhoto(recipe) : null;
+    const recipeId = m.recipe_id ?? m.batch?.recipe_id ?? "";
+    const recipe = m.recipes ?? batchRecipeById.get(recipeId);
+    return recipe ? withPhoto(recipe, recipeId) : null;
   };
   const mainPhoto = mainMeal && photoOf(mainMeal);
 

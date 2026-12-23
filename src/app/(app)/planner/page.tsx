@@ -6,7 +6,7 @@ import { MealEntryRow } from "@/components/meal-entry-row";
 import { QuickAddMealForm } from "@/components/quick-add-meal-form";
 import { GenerateWeekForm } from "@/components/generate-week-form";
 import { PROTEIN_TAGS } from "@/lib/taxonomies";
-import { withStockPhoto } from "@/lib/stock-recipe-photos";
+import { loadRecipePhotos } from "@/lib/recipe-photos";
 import { todayIsoForRegion } from "@/lib/local-date";
 import { MEAL_SLOT_ORDER, type MealPlanEntry, type Recipe, type Region } from "@/lib/types";
 
@@ -56,7 +56,10 @@ export default async function PlannerPage() {
   if (batchesError) throw new Error(batchesError.message);
 
   // Photos by recipe, including the recipe a batch was cooked from.
-  const photoById = new Map(((recipes as Recipe[] | null) ?? []).map((r) => [r.id, withStockPhoto(r).image_url]));
+  const withPhoto = await loadRecipePhotos(household.id);
+  const photoById = new Map(
+    ((recipes as Recipe[] | null) ?? []).map((r) => [r.id, withPhoto(r, r.id).image_url]),
+  );
   const sideRecipes = (recipes ?? []).filter((r) => r.course === "side");
 
   const cuisineOptions = Array.from(

@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/page-header";
 import { LinkButton } from "@/components/link-button";
 import { RecipeDiscovery } from "@/components/recipe-discovery";
 import { computeRecipeMatches } from "@/lib/pantry-match";
-import { withStockPhoto } from "@/lib/stock-recipe-photos";
+import { loadRecipePhotos } from "@/lib/recipe-photos";
 
 export default async function RecipesPage() {
   const supabase = await createClient();
@@ -19,18 +19,8 @@ export default async function RecipesPage() {
     .order("name");
   if (error) throw new Error(error.message);
 
-  const { data: photoOverrides } = await supabase
-    .from("household_recipe_photos")
-    .select("recipe_id, image_url")
-    .eq("household_id", household.id);
-  const overrideByRecipe = Object.fromEntries(
-    (photoOverrides ?? []).map((p) => [p.recipe_id, p.image_url]),
-  );
-  const recipes = (rawRecipes ?? []).map((r) =>
-    overrideByRecipe[r.id]
-      ? { ...r, image_url: overrideByRecipe[r.id], image_is_stock: false }
-      : withStockPhoto(r),
-  );
+  const withPhoto = await loadRecipePhotos(household.id);
+  const recipes = (rawRecipes ?? []).map((r) => withPhoto(r, r.id));
 
   const recipeIds = (recipes ?? []).map((r) => r.id);
   const [{ data: recipeIngredients }, { data: pantryItems }] = await Promise.all([

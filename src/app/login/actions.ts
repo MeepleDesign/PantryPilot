@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
+import { siteUrl } from "@/lib/site-url";
 
 export async function signIn(formData: FormData) {
   const email = String(formData.get("email") ?? "");
@@ -38,6 +39,24 @@ export async function signUp(formData: FormData) {
   }
 
   redirect("/dashboard");
+}
+
+/** Emails a link to /auth/reset. Says the same whether or not the account exists. */
+export async function requestPasswordReset(formData: FormData) {
+  const supabase = await createClient();
+  const { error } = await supabase.auth.resetPasswordForEmail(String(formData.get("email") ?? ""), {
+    redirectTo: `${siteUrl}/auth/reset`,
+  });
+
+  if (error) {
+    console.error("Password reset email failed", error.code, error.message);
+    const message =
+      error.status === 429
+        ? "Too many emails have been requested. Please wait a few minutes and try again."
+        : "We couldn't send the email. Please try again later.";
+    redirect(`/login?mode=forgot&error=${encodeURIComponent(message)}`);
+  }
+  redirect("/login?notice=reset-sent");
 }
 
 export async function signOut() {
