@@ -24,7 +24,7 @@ function dateRange(days: number, region: Region | null | undefined) {
 }
 
 export default async function PlannerPage() {
-  const { household } = await getCurrentHousehold();
+  const { household, profile } = await getCurrentHousehold();
   const supabase = await createClient();
 
   const dates = dateRange(7, household.region);
@@ -86,6 +86,9 @@ export default async function PlannerPage() {
         dates={dateOptions}
         cuisineOptions={cuisineOptions}
         wellnessTagOptions={wellnessTagOptions}
+        defaultDiet={profile.dietary_preference ?? ""}
+        // A household of 1 is usually just the starting value, never changed.
+        defaultServings={household.household_size > 1 ? household.household_size : 2}
       />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">

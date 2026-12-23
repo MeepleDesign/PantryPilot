@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { Sparkles, RefreshCw, X } from "lucide-react";
 import { Spinner } from "@/components/spinner";
+import { eatsAnything } from "@/lib/diet";
+import { PROFILE_DIETS } from "@/lib/taxonomies";
 import { MultiSelectChips } from "@/components/multi-select-chips";
 import {
   previewWeekPlan,
@@ -17,12 +19,18 @@ export function GenerateWeekForm({
   dates,
   cuisineOptions,
   wellnessTagOptions,
+  defaultDiet,
+  defaultServings,
 }: {
   dates: { date: string; label: string }[];
   cuisineOptions: string[];
   wellnessTagOptions: string[];
+  defaultDiet: string;
+  defaultServings: number;
 }) {
   const [open, setOpen] = useState(false);
+  const [diet, setDiet] = useState(defaultDiet || "Omnivore");
+  const [servings, setServings] = useState(defaultServings);
   const [cuisines, setCuisines] = useState<string[]>([]);
   const [wellnessTags, setWellnessTags] = useState<string[]>([]);
   const [skipDates, setSkipDates] = useState<string[]>([]);
@@ -33,6 +41,9 @@ export function GenerateWeekForm({
   const [preview, setPreview] = useState<PreviewWeekResult | null>(null);
   const [excluded, setExcluded] = useState<Set<string>>(new Set());
   const [regenerating, setRegenerating] = useState<string | null>(null);
+  // Recipes swapped away per day, so Swap keeps offering something new.
+  const [rejected, setRejected] = useState<Record<string, string[]>>({});
+  const [swapNote, setSwapNote] = useState<{ date: string; text: string } | null>(null);
   const [confirmResult, setConfirmResult] = useState<ConfirmWeekResult | null>(null);
 
   const labelByDate = new Map(dates.map((d) => [d.date, d.label]));
@@ -49,11 +60,15 @@ export function GenerateWeekForm({
       const res = await previewWeekPlan({
         dates: dates.map((d) => d.date),
         skipDates,
+        diet,
+        servings,
         specialDates,
         cuisines,
         wellnessTags,
       });
       setPreview(res);
+      setRejected({});
+      setSwapNote(null);
       setExcluded(new Set());
     } catch (e) {
       setError(e instanceof Error ? e.message : "Couldn't generate a plan.");
@@ -65,16 +80,27 @@ export function GenerateWeekForm({
   async function handleRegenerateDay(proposal: PlanProposal) {
     if (!preview) return;
     setRegenerating(proposal.date);
+    setSwapNote(null);
+    const rejectedRecipeIds = [...(rejected[proposal.date] ?? []), proposal.recipeId];
     try {
-      const excludeIds = preview.proposals.map((p) => p.recipeId);
       const next = await regenerateDayPick({
         date: proposal.date,
-        excludeRecipeIds: excludeIds,
-        special: specialDates.includes(proposal.date),
+        otherProposals: preview.proposals
+          .filter((p) => p.date !== proposal.date && !excluded.has(p.date))
+          .map(({ date, recipeId }) => ({ date, recipeId })),
+        rejectedRecipeIds,
+        diet,
+        servings,
+        specialDates,
         cuisines,
         wellnessTags,
       });
-      if (next) {
+      if (!next) {
+        setSwapNote({ date: proposal.date, text: "That's every recipe that fits. Try fewer filters." });
+        // Start again from the top next time.
+        setRejected((prev) => ({ ...prev, [proposal.date]: [] }));
+      } else {
+        setRejected((prev) => ({ ...prev, [proposal.date]: rejectedRecipeIds }));
         setPreview((prev) =>
           prev
             ? {
@@ -85,7 +111,7 @@ export function GenerateWeekForm({
         );
       }
     } catch {
-      // leave the existing pick in place on failure
+      setSwapNote({ date: proposal.date, text: "Couldn't swap that. Please try again." });
     } finally {
       setRegenerating(null);
     }
@@ -97,7 +123,10 @@ export function GenerateWeekForm({
     setError(null);
     try {
       const toConfirm = preview.proposals.filter((p) => !excluded.has(p.date));
-      const res = await confirmWeekPlan(toConfirm);
+      const res = await confirmWeekPlan(
+        toConfirm.map(({ date, recipeId }) => ({ date, recipeId })),
+        servings,
+      );
       setConfirmResult(res);
       setPreview(null);
     } catch (e) {
@@ -146,10 +175,41 @@ export function GenerateWeekForm({
 
       {!preview && (
         <>
-          <p className="mb-3 text-xs text-foreground/75">
-            Proposes dinners for empty days from your own saved recipes. You&apos;ll review the
-            picks before anything is saved to the planner.
+          <p className="mb-4 text-sm text-foreground/75">
+            Dinners for your empty days, using up what&apos;s in your pantry first. You can change
+            anything before it&apos;s saved.
           </p>
+
+          <div className="mb-4 grid grid-cols-2 gap-3">
+            <label className="block text-sm font-medium">
+              Diet
+              <select
+                value={diet}
+                onChange={(e) => setDiet(e.target.value)}
+                className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 font-normal"
+              >
+                {[...new Set([...PROFILE_DIETS, diet])].map((d) => (
+                  <option key={d} value={d}>
+                    {d === "Omnivore" ? "Anything" : d}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="block text-sm font-medium">
+              Cooking for
+              <select
+                value={servings}
+                onChange={(e) => setServings(Number(e.target.value))}
+                className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 font-normal"
+              >
+                {Array.from({ length: 15 }, (_, i) => i + 1).map((n) => (
+                  <option key={n} value={n}>
+                    {n === 1 ? "1 person" : `${n} people`}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
 
           {cuisineOptions.length > 0 && (
             <div className="mb-3">
@@ -217,24 +277,26 @@ export function GenerateWeekForm({
         <>
           {preview.usedFallbackPool && (
             <p className="mb-2 text-xs text-warn">
-              No recipes matched your cuisine/preference filters, so picks are from all your
-              recipes instead.
+              Nothing matched those cuisines or preferences, so these come from all the recipes that
+              suit your diet.
             </p>
           )}
           {preview.proposals.length === 0 ? (
-            <p className="mb-3 text-sm text-muted">
-              Nothing to propose, every day already has a dinner (or was skipped).
-            </p>
+            preview.unfilledDates.length === 0 && (
+              <p className="mb-3 text-sm text-foreground/75">
+                Nothing to plan: every day already has a dinner or was skipped.
+              </p>
+            )
           ) : (
-            <>
-              <p className="mb-2 text-xs font-medium text-foreground/75">Review before saving</p>
-              <div className="mb-3 divide-y divide-border rounded-lg bg-surface">
-                {preview.proposals.map((p) => (
-                  <div key={p.date} className="flex items-center justify-between gap-2 px-3 py-2 text-sm">
-                    <label className="flex min-w-0 items-center gap-2">
+            <ul className="mb-4 divide-y divide-border rounded-xl bg-surface">
+              {preview.proposals.map((p) => {
+                const included = !excluded.has(p.date);
+                return (
+                  <li key={p.date} className="flex items-center gap-3 px-3 py-3">
+                    <label className="flex min-w-0 flex-1 cursor-pointer items-start gap-3">
                       <input
                         type="checkbox"
-                        checked={!excluded.has(p.date)}
+                        checked={included}
                         onChange={() =>
                           setExcluded((prev) => {
                             const next = new Set(prev);
@@ -243,16 +305,25 @@ export function GenerateWeekForm({
                             return next;
                           })
                         }
-                        className="h-3.5 w-3.5 shrink-0 accent-brand"
+                        className="mt-1 h-4 w-4 shrink-0 accent-brand"
                       />
-                      <span className="shrink-0 text-muted">{labelByDate.get(p.date)}:</span>
-                      <span className="min-w-0 truncate font-medium">{p.recipeName}</span>
+                      <span className={`min-w-0 ${included ? "" : "opacity-50"}`}>
+                        <span className="block text-xs text-muted">{labelByDate.get(p.date)}</span>
+                        <span className="block font-semibold leading-snug">{p.recipeName}</span>
+                        <span className="block text-sm text-brand-dark">{p.reason}</span>
+                        {swapNote?.date === p.date && (
+                          <span role="status" className="block text-sm text-warn">
+                            {swapNote.text}
+                          </span>
+                        )}
+                      </span>
                     </label>
                     <button
                       type="button"
                       onClick={() => handleRegenerateDay(p)}
-                      disabled={regenerating === p.date}
-                      className="flex shrink-0 items-center gap-1 text-xs text-brand hover:text-brand-dark disabled:opacity-60"
+                      disabled={regenerating !== null}
+                      aria-label={`Swap ${p.recipeName}`}
+                      className="flex shrink-0 items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-sm font-medium hover:bg-background disabled:cursor-wait disabled:opacity-60"
                     >
                       {regenerating === p.date ? (
                         <Spinner className="h-3.5 w-3.5" />
@@ -261,15 +332,15 @@ export function GenerateWeekForm({
                       )}
                       Swap
                     </button>
-                  </div>
-                ))}
-              </div>
-            </>
+                  </li>
+                );
+              })}
+            </ul>
           )}
-          {preview.skipped.length > 0 && (
-            <p className="mb-3 text-xs text-foreground/75">
-              Couldn&apos;t propose: {preview.skipped.map((s) => labelByDate.get(s.date) ?? s.date).join(", ")} (no
-              matching recipes).
+          {preview.unfilledDates.length > 0 && (
+            <p className="mb-3 text-sm">
+              There are no {eatsAnything(diet) ? "" : `${diet.toLowerCase()} `}main recipes to choose
+              from. Add one, or go back and choose a different diet.
             </p>
           )}
 
@@ -282,7 +353,7 @@ export function GenerateWeekForm({
                 className="flex items-center gap-2 rounded-full bg-brand px-5 py-2.5 text-sm font-medium text-brand-foreground hover:bg-brand-dark disabled:cursor-wait disabled:opacity-60"
               >
                 {pending && <Spinner className="h-4 w-4" />}
-                {pending ? "Saving…" : "Confirm & save to planner"}
+                {pending ? "Saving…" : "Add to my planner"}
               </button>
             )}
             <button
@@ -292,7 +363,7 @@ export function GenerateWeekForm({
               className="flex items-center gap-1.5 rounded-full px-4 py-2.5 text-sm font-medium hover:bg-surface"
             >
               <X className="h-4 w-4" />
-              Discard
+              Back
             </button>
           </div>
         </>
@@ -303,7 +374,7 @@ export function GenerateWeekForm({
       {confirmResult && (
         <div className="mt-3 text-sm">
           {confirmResult.confirmed.length > 0 && (
-            <p className="text-success">Saved {confirmResult.confirmed.length} dinner(s) to the planner.</p>
+            <p className="text-success">Saved {confirmResult.confirmed.length} {confirmResult.confirmed.length === 1 ? "dinner" : "dinners"} to the planner.</p>
           )}
           {confirmResult.conflicted.length > 0 && (
             <p className="text-muted">
