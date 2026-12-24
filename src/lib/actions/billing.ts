@@ -3,6 +3,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentHousehold } from "@/lib/current-household";
 import { getStripe, STRIPE_PRICE_IDS } from "@/lib/stripe";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { siteUrl } from "@/lib/site-url";
 
 export async function createCheckoutSession(interval: "month" | "year"): Promise<string> {
@@ -23,7 +24,8 @@ export async function createCheckoutSession(interval: "month" | "year"): Promise
       metadata: { household_id: household.id },
     });
     customerId = customer.id;
-    const { error } = await supabase
+    // People can't change billing columns themselves.
+    const { error } = await createAdminClient()
       .from("households")
       .update({ stripe_customer_id: customerId })
       .eq("id", household.id);

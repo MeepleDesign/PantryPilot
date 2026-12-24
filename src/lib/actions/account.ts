@@ -15,7 +15,7 @@ async function deleteStripeCustomer(customerId: string, householdId: string) {
     throw e;
   });
   if (!customer || customer.deleted) return;
-  // Members can edit their household's row, so don't trust the stored ID alone.
+  // This can't be undone, so check it's the right customer.
   if (customer.metadata.household_id !== householdId) {
     throw new Error("The billing account belongs to another household.");
   }
